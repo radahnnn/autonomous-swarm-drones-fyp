@@ -124,4 +124,16 @@ def test_replay_is_read_only(recording, capsys):
     session = ReplaySession(recording, playing=False)
     assert session.handle("land") is True and "read-only" in capsys.readouterr().out
     assert session._set_formation("ring")["accepted"] is False
+    assert session.last_formation_result["accepted"] is False
     assert session.set_control_mode("hybrid")["accepted"] is False
+
+
+def test_replay_inherits_gate_metric_and_vertical_radius_from_run_report(tmp_path):
+    run_dir = tmp_path / "run3d"
+    run_dir.mkdir()
+    write_run(run_dir / "events.jsonl", seconds=5)
+    (run_dir / "run_report.json").write_text(json.dumps({"gate_metric": "ellipsoid", "vertical_radius_m": 2.0}))
+    rec = Recording(run_dir / "events.jsonl")
+    assert rec.gate_metric == "ellipsoid" and rec.vertical_radius_m == 2.0
+    session = ReplaySession(rec, playing=False)
+    assert session.metrics.gate_metric == "ellipsoid" and session.metrics.vertical_radius_m == 2.0

@@ -51,7 +51,20 @@ def test_3d_gap_is_reported_separately_and_can_be_the_gate():
     assert m.snapshot()["state"] == "violation"
     m3 = RunMetrics(2, gate_metric="3d")
     feed(m3, 0.0, [(0, 0, -5.0), (1.0, 0, -8.0)])
-    assert m3.snapshot()["state"] == "ok"
+    snap3 = m3.snapshot()
+    assert snap3["state"] == "ok"
+    assert snap3["gap_m"] == pytest.approx(3.16, abs=1e-2)
+    assert snap3["gap_horizontal_m"] == 1.0
+    assert snap3["margin_m"] == pytest.approx(0.66, abs=1e-2)
+    me = RunMetrics(3, gate_metric="ellipsoid", vertical_radius_m=2.0)
+    feed(me, 0.0, [(0, 0, -5.0), (1.0, 0, -7.0), (10.0, 0, -5.0)])
+    snape = me.snapshot()
+    assert snape["gap_horizontal_m"] == 1.0
+    assert snape["gap_m"] > 2.5 and snape["margin_m"] > 0.0 and snape["state"] == "warn"
+    feed(me, 1.0, [(0, 0, -5.0), (1.0, 0, -8.0), (10.0, 0, -5.0)])
+    assert me.snapshot()["state"] == "ok" and me.snapshot()["vertical_radius_m"] == 2.0
+    md = me.report_markdown(1.0)
+    assert "vertical radius 2.0 m" in md and "horizontal" in md and "3-D" in md
     with pytest.raises(ValueError):
         RunMetrics(2, gate_metric="vertical")
 

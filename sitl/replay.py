@@ -82,6 +82,20 @@ class Recording:
         self.t1 = max(max(v[-1]["_t"] for v in self.statuses.values()), max(times))
         for marker in self.markers:
             marker["t"] = round(marker["_t"] - self.t0, 2)
+        self.gate_metric = "horizontal"
+        self.vertical_radius_m = None
+        report_path = self.path.parent / "run_report.json"
+        if report_path.is_file():
+            try:
+                report = json.loads(report_path.read_text(encoding="utf-8"))
+                metric = report.get("gate_metric")
+                if metric in ("horizontal", "3d", "ellipsoid"):
+                    self.gate_metric = metric
+                radius = report.get("vertical_radius_m")
+                if isinstance(radius, (int, float)) and not isinstance(radius, bool):
+                    self.vertical_radius_m = float(radius)
+            except (OSError, ValueError, TypeError):
+                pass
 
     def status_at(self, drone: int, t: float, max_age_s: float = 4.0) -> Optional[Dict[str, Any]]:
         times = self._status_times.get(drone)
@@ -183,7 +197,13 @@ class ReplaySession:
 
     def _update_metrics(self, cursor: float) -> None:
         if self.metrics is None or cursor < self._metrics_cursor:
-            self.metrics, self._metrics_cursor = RunMetrics(self.count, sample_period_s=0.5), -1.0
+            self.metrics = RunMetrics(
+                self.count,
+                sample_period_s=0.5,
+                gate_metric=getattr(self.recording, "gate_metric", "horizontal"),
+                vertical_radius_m=getattr(self.recording, "vertical_radius_m", None),
+            )
+            self._metrics_cursor = -1.0
         rec = self.recording
         step = 0.5
         t = max(self._metrics_cursor + step, 0.0)
@@ -207,7 +227,8 @@ class ReplaySession:
         return True
 
     def _set_formation(self, style: str) -> Dict[str, Any]:
-        return {"accepted": False, "message": "Replay is read-only."}
+        self.last_formation_result = {"accepted": False, "message": "Replay is read-only."}
+        return self.last_formation_result
 
     def set_control_mode(self, mode: str) -> Dict[str, Any]:
         return {"accepted": False, "message": "Replay is read-only."}

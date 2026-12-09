@@ -37,6 +37,10 @@ from pathlib import Path
 from typing import List
 
 
+class _Terminated(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class Step:
     kind: str
@@ -119,6 +123,7 @@ class Runner:
         self.killed: set[int] = set()
         self.failed = False
         self.exit_expected = False      # the console quits by itself after 'land' or 'q'
+        self.grade = None
         self.threads = [threading.Thread(target=self._read, daemon=True), threading.Thread(target=self._monitor, daemon=True)]
         for thread in self.threads:
             thread.start()
@@ -246,9 +251,12 @@ class Runner:
                     dead = [i for i in range(1, self._expected_agents() + 1) if i not in alive and i not in self.killed]
                     self.log(f"health: alive={sorted(alive)} unexpectedly_dead={dead}")
                     self.failed |= bool(dead)
+        except _Terminated as exc:
+            self.log(f"terminated early ({exc})")
+            self.failed = True
         finally:
             self.stop()
-        return not self.failed
+        return not self.failed and (self.grade or {}).get("verdict") == "PASS"
 
     def _expected_agents(self) -> int:
         return int(self.count)
@@ -274,9 +282,10 @@ class Runner:
         self.log(f"driver done; failed={self.failed}")
         try:                                # strict grade: whole fleet, milestones, normal landing, truth coverage
             from sitl.run_grade import write_grade
-            grade = write_grade(self.out)
-            self.log(f"strict grade: {grade['verdict']}" + "".join(f"; {r}" for r in grade["reasons"]))
+            self.grade = write_grade(self.out)
+            self.log(f"strict grade: {self.grade['verdict']}" + "".join(f"; {r}" for r in self.grade["reasons"]))
         except (OSError, ValueError) as exc:
+            self.grade = {"verdict": "NO DATA", "reasons": [f"strict grade failed: {exc}"]}
             self.log(f"strict grade failed: {exc}")
         write_checksums(self.out)
 
@@ -296,8 +305,19 @@ def main(argv=None) -> int:
                     *args.extra.split()]
     runner = Runner(steps, console_args, args.out)
     runner.count = args.drones
-    ok = runner.execute()
-    print("scenario", "PASSED" if ok else "FAILED", "- see", args.out / "driver.log")
+    previous_handler = signal.getsignal(signal.SIGTERM)
+    def _on_sigterm(_signum, _frame):
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        raise _Terminated("SIGTERM")
+    signal.signal(signal.SIGTERM, _on_sigterm)
+    try:
+        ok = runner.execute()
+    finally:
+        signal.signal(signal.SIGTERM, previous_handler)
+    verdict = (runner.grade or {}).get("verdict", "NO DATA")
+    reasons = (runner.grade or {}).get("reasons") or []
+    suffix = f" - {'; '.join(reasons)}" if reasons and not ok else ""
+    print("scenario", "PASSED" if ok else "FAILED", f"(strict grade: {verdict}{suffix}) - see", args.out / "driver.log")
     return 0 if ok else 1
 
 

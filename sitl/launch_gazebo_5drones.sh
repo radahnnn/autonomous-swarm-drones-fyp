@@ -33,4 +33,5 @@ if command -v ss >/dev/null 2>&1 && ss -H -lun | grep -Eq '127\.0\.0\.1:9002[[:s
     exit 1
 fi
 
+unset QT_QPA_PLATFORM_PLUGIN_PATH QT_PLUGIN_PATH QT_QPA_PLATFORMTHEME
 gz sim -v4 -r "${WORLD_FILE}"

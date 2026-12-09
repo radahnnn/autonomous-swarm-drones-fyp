@@ -53,3 +53,23 @@ def test_sensor_profile_defaults_to_matek_compass_for_independent_runtime():
     assert resolve_sitl_sensor_profile(None, "independent") == "matek-single-compass"
     assert resolve_sitl_sensor_profile(None, "independent", external_agents=True) == "baseline"
     assert resolve_sitl_sensor_profile("stress", "independent") == "stress"
+
+
+@pytest.mark.parametrize("argv", [
+    ["--gate-metric", "ellipsoid"],
+    ["--layer-spacing", "0"],
+    ["--time-scale", "1.5"],
+    ["--position-sigma", "-0.1"],
+    ["--drones", "10", "--formation", "triangle", "--altitude-layers", "2"],
+])
+def test_swarm_console_cli_rejects_invalid_args_before_creating_run_dir(monkeypatch, argv):
+    import sys
+    from sitl import swarm_console
+
+    called = []
+    monkeypatch.setattr(sys, "argv", ["swarm_console", *argv])
+    monkeypatch.setattr("sitl.independent_swarm_console.run_independent_console", lambda _a: called.append(True))
+    with pytest.raises(SystemExit) as exc:
+        swarm_console.main()
+    assert exc.value.code == 2
+    assert called == []

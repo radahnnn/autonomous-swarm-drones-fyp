@@ -46,7 +46,7 @@ class RunMetrics:
         self.warnings = 0
         self._state = "n/a"
         self._last_t: Optional[float] = None
-        self.current: Dict[str, Any] = {"gap_m": None, "gap_3d_m": None, "pair": None}
+        self.current: Dict[str, Any] = {"gap_m": None, "gap_horizontal_m": None, "gap_3d_m": None, "pair": None}
         self.drones: List[Dict[str, Any]] = []
         self.tracking_errors: List[float] = []
         self.max_link_age_s = 0.0
@@ -135,29 +135,33 @@ class RunMetrics:
         self._track_completeness(points, statuses)
         self._track_truth(truths, now)
         gap = gap3d = gap_shape = None
-        pair = None
+        pair_h = pair_3d = pair_shape = None
         ids = sorted(points)
         for a in range(len(ids)):
             for b in range(a + 1, len(ids)):
                 delta = points[ids[a]] - points[ids[b]]
                 horizontal = float(np.linalg.norm(delta[:2]))
                 spatial = float(np.linalg.norm(delta))
+                pair = (ids[a] + 1, ids[b] + 1)
                 if gap is None or horizontal < gap:
-                    gap, pair = horizontal, (ids[a] + 1, ids[b] + 1)
-                gap3d = spatial if gap3d is None else min(gap3d, spatial)
+                    gap, pair_h = horizontal, pair
+                if gap3d is None or spatial < gap3d:
+                    gap3d, pair_3d = spatial, pair
                 if self.gate_metric == "ellipsoid":
                     shaped = horizontal_equivalent_gap(horizontal, abs(float(delta[2])), self.gate_m, self.vertical_radius_m)
-                    gap_shape = shaped if gap_shape is None else min(gap_shape, shaped)
-        self.current = {"gap_m": gap, "gap_3d_m": gap3d, "pair": pair}
+                    if gap_shape is None or shaped < gap_shape:
+                        gap_shape, pair_shape = shaped, pair
         if gap is None:
+            self.current = {"gap_m": None, "gap_horizontal_m": None, "gap_3d_m": None, "pair": None}
             self._state, self._last_t = "n/a", now
             return
         if self.gate_metric == "horizontal":
-            measured = gap
+            measured, pair_measured = gap, pair_h
         elif self.gate_metric == "3d":
-            measured = gap3d if gap3d is not None else gap
+            measured, pair_measured = gap3d, pair_3d
         else:
-            measured = gap_shape if gap_shape is not None else gap
+            measured, pair_measured = gap_shape, pair_shape
+        self.current = {"gap_m": measured, "gap_horizontal_m": gap, "gap_3d_m": gap3d, "pair": pair_measured}
         self.samples += 1
         self.gaps.append(measured)
         self.history.append((now - self.started_at, measured))
@@ -256,9 +260,12 @@ class RunMetrics:
             step = len(history) / max_points
             history = [history[int(i * step)] for i in range(max_points)]
         gap = self.current["gap_m"]
+        gap_h = self.current.get("gap_horizontal_m")
         return {
-            "gate_m": self.gate_m, "gate_metric": self.gate_metric, "state": self._state,
+            "gate_m": self.gate_m, "gate_metric": self.gate_metric, "vertical_radius_m": self.vertical_radius_m,
+            "state": self._state,
             "gap_m": None if gap is None else round(gap, 2),
+            "gap_horizontal_m": None if gap_h is None else round(gap_h, 2),
             "gap_3d_m": None if self.current["gap_3d_m"] is None else round(self.current["gap_3d_m"], 2),
             "margin_m": None if gap is None else round(gap - self.gate_m, 2),
             "pair": self.current["pair"],
@@ -313,11 +320,12 @@ class RunMetrics:
 
     def report_markdown(self, ended_at: Optional[float] = None) -> str:
         r = self.report(ended_at)
+        radius_note = f", vertical radius {r['vertical_radius_m']} m" if r["gate_metric"] == "ellipsoid" else ""
         lines = [f"# Run report — {r['result']}", "",
-                 f"- Gate: {r['gate_m']} m ({r['gate_metric']} separation, **sampled**)",
+                 f"- Gate: {r['gate_m']} m ({r['gate_metric']} separation{radius_note}, **sampled**)",
                  f"- Duration: {r['duration_s']} s, drones: {r['drones']}",
                  f"- Minimum gap: {r['min_gap_m']} m at t={r['min_gap_at_s']} s (3-D minimum {r['min_gap_3d_m']} m, 5th percentile {r['p05_gap_m']} m)",
-                 f"- True (simulator) minimum gap: {r['true_min_gap_m']} m over {r['true_samples']} samples; true violation episodes: {r['true_violation_episodes']}",
+                 f"- True (simulator) minimum gap: {r['true_min_gap_m']} m ({r['gate_metric']}) | horizontal {r['true_min_horizontal_gap_m']} m | 3-D {r['true_min_3d_gap_m']} m over {r['true_samples']} samples ({r['true_3d_samples']} 3-D); true violation episodes: {r['true_violation_episodes']}",
                  f"- Evidence: coverage {r['evidence_coverage']}, airborne drones observed {r['drones_observed_airborne']}/{r['drones']}, drones missing while airborne: {r['missing_airborne_episodes']}, stale-position samples: {r['stale_position_samples']}",
                  f"- Violation episodes: {r['violation_episodes']} ({r['violation_time_s']} s); warning episodes (< gate + {r['warn_margin_m']} m): {r['warning_episodes']}",
                  f"- Tracking error: mean {r['mean_tracking_error_m']} m, p95 {r['p95_tracking_error_m']} m",

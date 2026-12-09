@@ -159,6 +159,21 @@ def main():
     )
     if not 1 <= args.drones <= MAX_DRONES:
         parser.error(f"--drones must be between 1 and {MAX_DRONES}")
+    if args.gate_metric == "ellipsoid" and not (args.vertical_radius and math.isfinite(args.vertical_radius) and args.vertical_radius > 0):
+        parser.error("--gate-metric ellipsoid requires a positive --vertical-radius")
+    if not math.isfinite(args.layer_spacing) or args.layer_spacing <= 0:
+        parser.error("--layer-spacing must be finite and positive")
+    if not math.isfinite(args.time_scale) or not 0.02 <= args.time_scale <= 1.0:
+        parser.error("--time-scale must be between 0.02 and 1.0")
+    if not math.isfinite(args.position_sigma) or not 0.0 <= args.position_sigma <= 5.0:
+        parser.error("--position-sigma must be between 0 and 5.0")
+    if args.altitude_layers > 1:
+        from sitl.formation_library import slots_for
+        from sitl.geofence import formation_layer_index
+        try:
+            formation_layer_index(slots_for(args.formation, args.drones), 0, args.altitude_layers)
+        except ValueError as exc:
+            parser.error(str(exc))
     if (not math.isfinite(args.peer_loss) or not 0.0 <= args.peer_loss <= 1.0 or
             not math.isfinite(args.peer_latency_ms) or args.peer_latency_ms < 0):
         parser.error("--peer-loss must be 0..1 and --peer-latency-ms finite and non-negative")

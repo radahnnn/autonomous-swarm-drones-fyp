@@ -4,7 +4,7 @@ import threading
 import time
 from types import SimpleNamespace
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 import numpy as np
 
@@ -87,6 +87,7 @@ def test_dashboard_routes_preflight_to_controller():
         port = sock.getsockname()[1]
     from sitl.operator_dashboard import start_dashboard
     server = start_dashboard(session, port)
+    opener = build_opener(ProxyHandler({}))
     try:
         request = Request(
             f"http://127.0.0.1:{port}/command",
@@ -94,7 +95,7 @@ def test_dashboard_routes_preflight_to_controller():
             headers={"Content-Type": "application/json"}, method="POST",
         )
         try:
-            urlopen(request, timeout=2)
+            opener.open(request, timeout=2)
             assert False, "failed preflight should return a conflict response"
         except HTTPError as response:
             payload = json.loads(response.read())
@@ -241,3 +242,38 @@ def test_print_only_rejections_are_reported_as_rejected_codex_11():
     assert result["accepted"] is False and "route is active" in result["message"]
     ok = _result_from_output("status", "D1: airborne armed=yes\n")
     assert ok["accepted"] is True
+
+
+def test_dashboard_exposes_environment_and_formation_data_style_and_legacy_count():
+    from sitl import operator_dashboard as od
+    session = make_session(airborne=True)
+    session.args.gazebo = True
+    session.args.altitude_layers = 3
+    session.args.gate_metric = "ellipsoid"
+    realism = od._realism(session)
+    assert realism["environment"] == "3D Gazebo"
+    assert realism["altitude_layers"] == 3
+    assert realism["gate_metric"] == "ellipsoid"
+    assert 'data-style="' in PAGE and "b.dataset.style===state.formation" in PAGE
+
+    central = SimpleNamespace(
+        n=2, last_command_result=None,
+        handle=lambda cmd: setattr(central, "last_command_result", {"accepted": True, "message": cmd}),
+    )
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    server = od.start_dashboard(central, port)
+    opener = build_opener(ProxyHandler({}))
+    try:
+        req = Request(
+            f"http://127.0.0.1:{port}/command",
+            data=json.dumps({"command": "fail 2"}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST",
+        )
+        with opener.open(req, timeout=2) as resp:
+            assert resp.status == 200
+            assert json.loads(resp.read())["message"] == "fail 2"
+    finally:
+        server.shutdown()
+        server.server_close()

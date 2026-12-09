@@ -44,6 +44,7 @@ done
 
 echo "Launching ${COUNT}-drone Gazebo world: ${WORLD_FILE}"
 echo "After Gazebo is ready: python3 -m sitl.swarm_console --drones ${COUNT} --gazebo --agent-runtime independent ..."
+unset QT_QPA_PLATFORM_PLUGIN_PATH QT_PLUGIN_PATH QT_QPA_PLATFORMTHEME
 if [[ -n "${HEADLESS:-}" ]]; then
     gz sim -v3 -s -r "${WORLD_FILE}"
 else
