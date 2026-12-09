@@ -1,6 +1,6 @@
 # Project state — start here
 
-**Last verified:** 2026-12-09, branch `wip/decentralized-sitl-handoff-20261029` (commits `9bdbc01` + doc commit): 721 UNIT/INTEGRATION tests and `pyflakes` passed; live 2D 10-drone SITL (`demo-check-20261209-2d-calm`) and 3D 6-drone Gazebo (`demo-check-20261209-3d-gazebo`, `HEADLESS=1`) both strict `PASS` (`1.0` 3-D truth coverage, 0 leftover processes, 13 GB free on `/`).
+**Last verified:** 2026-12-09 (night), branch `wip/decentralized-sitl-handoff-20261029` (committing standalone `--model X` fix on `2b61e04` and pushing to `origin`): `724` UNIT/INTEGRATION tests + `pyflakes` passed; 2D standalone demo (`reval-20261209-2d-demo`, `--model X`, `3.804 m`) & 3D headless Gazebo demo (`reval-20261209-3d-gazebo`, `--model JSON`, `4.157 m`) strict `PASS`; 5-seed exploratory `--realistic` campaign (`exploratory-20261209-modelX`) `4/5` strict `PASS` (`0` EKF warnings across all `48/48` airborne flights, `8.1 GB` free on `/`, `0` leftover processes).
 **Rule for this file:** it is the single entry point. If it disagrees with an older document, this file wins; if it is wrong, fix it in the same commit that changes the facts.
 
 Any assistant (Claude, Codex, or other) or teammate should read, in order:
@@ -64,7 +64,7 @@ Git branches (remote): `master` (frozen demo), `work/decentralized-sitl-20261020
 - `experiments/` — sweeps and validation scripts. `scenarios/` — scripted live missions for `sitl.fleet_ctl`.
 - `tools/parameter_table.py` → `docs/PARAMETERS.md` (constants, `*Params` fields and selected constructor defaults; not CLI defaults or profile dictionaries; a test keeps it current).
 - `docs/history/legacy-scripts/` — 13 archived early scripts (not maintained).
-- `tests/` — 721 tests (UNIT/INTEGRATION on 2026-12-09; they do not prove live behaviour); CI runs `pyflakes sitl swarm_core simulator experiments tests tools` (0 warnings locally).
+- `tests/` — 724 tests (UNIT/INTEGRATION on 2026-12-09; they do not prove live behaviour); CI runs `pyflakes sitl swarm_core simulator experiments tests tools` (0 warnings locally).
 
 ## 4. Progress against the proposal (evidence-labelled)
 
@@ -115,7 +115,7 @@ Not verified / open:
 
 ## 7. Working agreements
 
-**Last known state:** branch `wip/decentralized-sitl-handoff-20261029` (on `origin` at `356085c`, plus unpushed 2026-12-09 commits `9bdbc01` and today's doc sync; check `git log -2`). Frozen `master` (`11eccfc`) is separate; `hw/integration` (`c177a39`) is separate on GitHub. Checkpoint tag: `wip-checkpoint-20261029`.
+**Last known state:** branch `wip/decentralized-sitl-handoff-20261029` committing `--model X` hardening on top of `2b61e04` (`9bdbc01`, `2b61e04`, and the model-fix commit pushed to `origin/wip/decentralized-sitl-handoff-20261029` from `356085c`). Frozen `master` (`11eccfc`) and `hw/integration` (`c177a39`) separate. Checkpoint tag: `wip-checkpoint-20261029`.
 
 - Claude's week ended; the user handed the writer role to Codex on 2026-11-11. One writer at a time. Log every session in the collaboration log; give Antigravity the handoff in `docs/history/agent-handoffs/ANTIGRAVITY_HANDOFF_2026-11-11.md` before it begins.
 - Focused commits; clean tree at handoff; no push/merge/PR/history rewrite without instruction.
@@ -194,7 +194,7 @@ Found by testing, not yet resolved:
   column formed every target jumped ~11 m to the pre-transition goal, the guard flagged the lagging D1 as a flyaway and
   froze it, and D2 closed from 8 m to 5 m. Fixed in `039b44c` (goal re-based to the plan centre; speed-scaled flyaway
   allowance). Campaign f (3 runs, 10 drones, realistic): tower-gap true worst 3.32 m (was 2.04 m). 3 runs only.
-- Under `--realistic`, ~1 run in 3 dips below the 2.5 m gate (true worst 1.7-2.0 m, final campaign 2026-11-04), driven by ArduPilot EKF3 yaw resets/flyaways (see `docs/reports/OVERNIGHT_CAMPAIGN_2026-11-04.md`); calm runs 3/3 PASS.
+- Found & fixed root cause of standalone realistic SITL mag-bias / yaw-drift / `yaw_reset` / `peer_off_plan` failures (2026-12-09, committed on `2b61e04`): `sitl/sitl_launcher.py` launched `--model quad` (`+`) with `swarm_params.parm` `FRAME_TYPE 1` (`X`), causing ~5 Hz `±131 deg/s` oscillation, compass rejection (`SS=74559`), and yaw drift; switching to `--model X` (and token-parsing model flags) restored `min_SS=107327`, passed 3/3 matched seeds (`3202`/`3101`/`3004`), passed 2D/3D demo revalidations, and scored `4/5` strict `PASS` (`0` EKF warnings; 1 timeout `gap-s4102` when D7/D9 never armed on `launch` under packet loss) in exploratory 5-seed check (exploratory only, not reliability proof). Deferred: `gazebo-patrol-clean` sensed-obstacle `tid=4` planning vs CBF, and `gazebo-gap-clean` late Gazebo D5 yaw reset.
 - Formation changes require all drones airborne: after the flyaway guard lands a drone, the remaining ones cannot change formation (partial-fleet planning is a design decision for the user).
 - Realistic 10-drone 2D mission: under `--realistic` (seeds 3001–3010 on `2e6daeb`), 3-layer ellipsoid lifted median true minimum separation from `2.81 m` (1-layer `5 PASS / 3 FAIL / 1 INCOMPLETE`, 1 timeout) to `4.77 m` (`7 PASS / 2 FAIL`, 1 timeout) with `100%` live `SIM_STATE` 3-D coverage; EKF yaw resets / `peer_off_plan` aborts remain the main driver of failures and column-gap timeouts.
 - Formation altitude layering (`79175e9`, UNIT): `formation_layer_index()` validates 2-layer bipartiteness against proximity edges and raises `ValueError` on non-bipartite templates (10-drone `triangle` has 6 edge-disjoint odd cycles; odd `ring`; 3,5,8-drone `grid`), while `--altitude-layers >= 3` uses conflict-free graph colouring across all templates.
@@ -208,14 +208,14 @@ Waiting on the user:
 
 ## Changelog (newest first; one line per change to this file)
 
+- 2026-12-09 (night) — Antigravity — Hardened `--model X`/flag parsing (`sitl/sitl_launcher.py`, `724` tests, `pyflakes` 0); revalidated 2D (`reval-20261209-2d-demo` `PASS` `3.804 m`) & 3D headless Gazebo (`reval-20261209-3d-gazebo` `PASS` `4.157 m`); 5-seed exploratory `--realistic` campaign `4/5` strict `PASS` (`0` EKF warnings, `1` un-armed launch timeout `gap-s4102`); committed & pushed WIP branch.
+- 2026-12-09 (pm) — Antigravity — Fixed `--model quad` (`+`) vs `FRAME_TYPE 1` (`X`) in `sitl/sitl_launcher.py` -> `--model X` (matched `--realistic` SITL seeds `3202`/`3101`/`3004` all strict `PASS`, 0 EKF warnings, 10/10 compasses healthy).
 - 2026-12-09 — Antigravity — Hardened 2D/3D demos (`9bdbc01`: `fleet_ctl` strict GRADE gating + SIGTERM cleanup, `run_metrics`/`replay`/`operator_dashboard` active-metric & 3D fidelity, early CLI validation, `run_demo.py` sys.path, Gazebo Qt env unset); updated demo guides & `docs/DEMO_REHEARSAL_CHECKLIST.md`; verified 721 tests + 2D 10-drone SITL (`3.8 m` true min) + 3D 6-drone headless Gazebo (`4.169 m` true min) strict `PASS`.
 - 2026-11-20 — Antigravity — Archived 621 old .BINs (17.02 GB) to SSD and completed 32-run overnight campaign night-20261119b on 2e6daeb (realistic-layers3 7/9 PASS 4.77 m median vs baseline 5/9 PASS 2.81 m; gap 2/2 PASS + 3 timeouts; cut 3/5 PASS; 8x Gazebo MP4s).
 - 2026-11-19 — Antigravity — Added TCP EOF guard (ca43f65), 3-D mode-switch separation / unconfirmed sync / HOLD retry fix / CI lint (c1e0882), and verified live 10-drone SITL SIM_STATE + 3-layer smoke test PASS (3.271 m ellipsoid, 1.0 3-D coverage); 710 tests pass.
 - 2026-11-15 — Antigravity — Wired live SIM_STATE 3-D truth & coverage gates (2914e99), bipartite check & >=3-layer colouring (79175e9), ownership-based SITL cleanup (41a4887), and .BIN SIM 3-D audit (0/10 ellipsoid violations on stats-layers2); 706 UNIT/INTEGRATION tests pass.
 - 2026-11-11 — Codex — Rechecked 697 tests/lint, reconciled the Nov 5 campaign and archived runtimes with this state file, recorded horizontal-truth and layer limitations, and prepared an Antigravity handoff.
-
 - 2026-11-04 — Claude — Item 2 decentralized consensus implemented; three live operator-cut runs recorded (1 PASS realistic, 1 FAIL realistic, 1 calm).
-
 - 2026-11-04 — Claude — User-approved work list added to section 8 (items 1-6, report, hardware sequence); item 1 (strict run grade) done; tower-gap mechanism found and fixed; campaign f re-graded.
 
 - 2026-11-04 — Claude — Overnight: evidence for an EKF-related flyaway mechanism behind realistic near-misses (EKF yaw resets with SITL GPS position-only wander + wind), GPS wander 0.5 m, onboard flyaway guard, gap re-plan, 4 repeat campaigns + Gazebo re-check; report `docs/reports/OVERNIGHT_CAMPAIGN_2026-11-04.md`.

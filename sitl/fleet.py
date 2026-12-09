@@ -8,7 +8,7 @@ Conventions (shared by the launch scripts, the Gazebo worlds and the console):
 - Gazebo ArduPilotPlugin FDM port 9002 + 10*i
 - Gazebo mode: ALL instances share one home (the world origin). The plugin sends absolute
   world positions that SITL adds to --home, so staggered homes would shift the drones.
-- Standalone (--model quad) mode: each drone's home is its own V-formation slot, so the swarm
+- Standalone (--model X) mode: each drone's home is its own V-formation slot, so the swarm
   starts on the ground in the same layout the Gazebo worlds spawn it in.
 """
 

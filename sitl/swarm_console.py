@@ -53,7 +53,7 @@ def main():
     parser = argparse.ArgumentParser(description="Swarm Flight Console (ArduPilot SITL, standalone or Gazebo)")
     parser.add_argument("-n", "--drones", type=int, default=5, help=f"swarm size, 1-{MAX_DRONES} (default 5)")
     parser.add_argument("--gazebo", action="store_true", help="force Gazebo 3D mode (--model JSON)")
-    parser.add_argument("--standalone", action="store_true", help="force standalone SITL (--model quad)")
+    parser.add_argument("--standalone", action="store_true", help="force standalone SITL (--model X)")
     parser.add_argument("--restart", action="store_true", help="kill existing SITL processes and start fresh")
     parser.add_argument("--ekf-timeout", type=float, default=None, help="seconds to wait for the EKF (default 300, 900 in Gazebo)")
     parser.add_argument("--auto-launch", action="store_true", help="take off and form up immediately")

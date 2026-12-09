@@ -71,9 +71,8 @@ behaviours; they do not establish sensor-based obstacle avoidance or physical fl
 
 ## Conventions (shared with launchers and Gazebo worlds)
 - Drone i = ArduPilot instance `-I<i>`, SYSID i+1. Existing MAVProxy-forwarded instances may be reached on UDP 14552 + 10*i; instances launched directly by this console expose TCP 5760 + 10*i. Gazebo FDM uses port 9002 + 10*i.
-- Gazebo: all instances share one home (the world origin); the checked-in 3- and 5-drone worlds spawn
-  drones on their V slots. For 6–10 vehicles, use the generated world launcher below.
-- Standalone: each drone's home is its own V slot, so the swarm starts on the ground in formation.
+- Gazebo (`--gazebo`, `--model JSON`): all instances share one home (the world origin); the checked-in 3- and 5-drone worlds spawn drones on their V slots. For 6–10 vehicles, use the generated world launcher below.
+- Standalone (`--standalone`, `--model X`, matching `FRAME_TYPE 1` in `sitl/swarm_params.parm`): each drone's home is its own V slot, so the swarm starts on the ground in formation.
 - Slots are offsets [N, E, D] from the centroid; every style keeps drones at least 2.5 m apart for 1-10 drones
   (tested). Hand-tuned tables for up to 5 drones are preserved; larger swarms use generators.
 

@@ -20,9 +20,9 @@ ss -H -lun | grep -E ':(9002|9012|9022|5760)' || echo "Ports free"
 
 ---
 
-## 2. 2D Demo Path (10-Drone Standalone SITL + Dashboard)
+## 2. 2D Demo Path (10-Drone Standalone SITL `--model X` + Dashboard)
 
-**Best reliability for live interactive demo:** calm `matek-single-compass` profile (default for independent runtime) with 3 altitude layers and ellipsoid gating.
+**Best reliability for live interactive demo:** calm `matek-single-compass` profile (default for independent runtime, `--model X` matching `FRAME_TYPE 1`) with 3 altitude layers and ellipsoid gating.
 
 ### Startup
 - **Interactive demo (recommended for live operator control + browser map):**
@@ -55,7 +55,7 @@ ss -H -lun | grep -E ':(9002|9012|9022|5760)' || echo "Ports free"
 
 ---
 
-## 3. 3D Demo Path (6-Drone Gazebo Harmonic + Dashboard)
+## 3. 3D Demo Path (6-Drone Gazebo Harmonic `--model JSON` + Dashboard)
 
 **Note on speed:** Gazebo Harmonic runs at **~0.16–0.22× real time** on this laptop (`--time-scale 0.2`). Start the Gazebo window 2–3 minutes before your turn if showing it live, and keep `--ekf-timeout 1800`.
 
@@ -106,7 +106,7 @@ ss -H -lun | grep -E ':(9002|9012|9022|5760)' || echo "Ports free"
 
 - **Software simulation only:** `SITL` and `GAZEBO` results do **not** establish physical-airframe flight readiness or hardware endurance (SITL battery drain is disabled).
 - **Architecture:** Distributed flight execution + local CBF safety filtering + peer heartbeat consensus, paired with centralized transition planning on the console.
-- **`--realistic` disturbance profile:** Synthetic GPS position-only circle wander (`SIM_GPS1_HNSE=0.5`) + 3 m/s wind causes ArduPilot EKF3 emergency yaw resets on some seeds (~2/10 FAIL in 3-layer realistic campaigns) and occasional `peer_off_plan` HOLD aborts during narrow `COLUMN` squeezes. Use the calm default profile for interactive live demos unless demonstrating realistic failure handling.
+- **`--realistic` disturbance profile:** Synthetic GPS position-only circle wander (`SIM_GPS1_HNSE=0.5`) + 3 m/s wind + degraded peer radio. Historical `--model quad` runs (`night-20261119b`, `2e6daeb`) suffered ~5 Hz `+`/`X` mixer oscillations and EKF3 yaw resets (~2/10 FAIL); switching standalone SITL to `--model X` eliminated that compass/oscillation failure across 3 matched seeds and a 5-seed exploratory check (`4/5` strict `PASS`, `0` EKF warnings; 1 timeout `gap-s4102` when 2 drones missed arming on `launch` under packet loss). Five seeds are exploratory only, not reliability proof, and two Gazebo-only issues remain deferred (`gazebo-patrol-clean` sensed-obstacle `tid=4` planning vs CBF, and `gazebo-gap-clean` late D5 yaw reset). Use the calm default profile for interactive live demos unless demonstrating `--realistic`.
 - **3-layer requirement for `triangle`:** Non-bipartite templates (`triangle` n=5–10, odd `ring`, odd `grid`) require `--altitude-layers 3` or higher.
 
 ---

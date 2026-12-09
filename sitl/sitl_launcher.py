@@ -1,4 +1,4 @@
-"""Start and stop the ArduPilot SITL instances (standalone quad or Gazebo JSON) for the independent runtime.
+"""Start and stop the ArduPilot SITL instances (standalone X-frame quad or Gazebo JSON) for the independent runtime.
 
 Extracted unchanged from the retired `SwarmConsole` (archive/legacy_runtimes/swarm_console_legacy.py) on 2026-11-04:
 the independent console only ever used its SITL start-up and clean-up.
@@ -8,13 +8,14 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import shlex
 import signal
 import socket
 import subprocess
 import time
 import uuid
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Set
 
 from pymavlink import mavutil
 
@@ -23,6 +24,11 @@ from sitl.fleet import DATUM_ALT, DATUM_LAT, DATUM_LON, build_fleet
 
 
 class SitlLauncher:
+    STANDALONE_MODEL = "X"
+    GAZEBO_MODEL = "JSON"
+    _STANDALONE_MODEL_NAMES = frozenset({"x", "quad", "+", "copter"})
+    _GAZEBO_MODEL_NAMES = frozenset({"json"})
+
     def __init__(self, n: int, use_gazebo: Optional[bool] = None, force_restart: bool = False):
         self.n = n
         self.fleet = build_fleet(n)
@@ -147,6 +153,53 @@ class SitlLauncher:
         if stopped_any:
             time.sleep(0.5)
 
+    @classmethod
+    def _extract_models(cls, running: str) -> Set[str]:
+        """Extract lowercased base model names from pgrep/cmdline output."""
+        models: Set[str] = set()
+        for raw_line in running.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                tokens = shlex.split(line)
+            except ValueError:
+                tokens = line.split()
+            if tokens and tokens[0].isdigit():
+                tokens = tokens[1:]
+            idx = 0
+            while idx < len(tokens):
+                tok = tokens[idx]
+                if tok in ("--model", "-M"):
+                    if idx + 1 < len(tokens):
+                        nxt = tokens[idx + 1]
+                        if nxt and not nxt.startswith("-"):
+                            models.add(nxt.split(":", 1)[0].lower())
+                            idx += 2
+                            continue
+                    idx += 1
+                elif tok.startswith("--model="):
+                    val = tok.split("=", 1)[1].strip()
+                    if val:
+                        models.add(val.split(":", 1)[0].lower())
+                    idx += 1
+                elif tok.startswith("-M") and len(tok) > 2:
+                    val = tok[2:].strip()
+                    if val:
+                        models.add(val.split(":", 1)[0].lower())
+                    idx += 1
+                else:
+                    idx += 1
+        return models
+
+    @classmethod
+    def _has_standalone_model(cls, running: str) -> bool:
+        return bool(cls._extract_models(running) & cls._STANDALONE_MODEL_NAMES)
+
+    @classmethod
+    def _has_gazebo_model(cls, running: str) -> bool:
+        return bool(cls._extract_models(running) & cls._GAZEBO_MODEL_NAMES)
+
     @staticmethod
     def _running_sitl_models() -> str:
         try:
@@ -162,20 +215,20 @@ class SitlLauncher:
         if self.force_restart:
             print(">> [--restart] Cleaning up owned prior SITL processes...")
             self.kill_existing_sitl()
-        elif running and is_gazebo and "--model quad" in running:
-            print(">> Standalone SITL instances (--model quad) are running but Gazebo is active; restarting owned instances in JSON mode...")
+        elif running and is_gazebo and self._has_standalone_model(running):
+            print(">> Standalone SITL instances are running but Gazebo is active; restarting owned instances in JSON mode...")
             self.kill_existing_sitl()
-        elif running and not is_gazebo and "--model JSON" in running:
+        elif running and not is_gazebo and self._has_gazebo_model(running):
             print(">> Gazebo-linked SITL instances are running but standalone was requested; restarting owned instances...")
             self.kill_existing_sitl()
 
-        if self.force_restart or (running and ((is_gazebo and "--model quad" in running)
-                                               or (not is_gazebo and "--model JSON" in running))):
+        if self.force_restart or (running and ((is_gazebo and self._has_standalone_model(running))
+                                               or (not is_gazebo and self._has_gazebo_model(running)))):
             remaining = self._running_sitl_models()
             if remaining and (
                 self.force_restart
-                or (is_gazebo and "--model quad" in remaining)
-                or (not is_gazebo and "--model JSON" in remaining)
+                or (is_gazebo and self._has_standalone_model(remaining))
+                or (not is_gazebo and self._has_gazebo_model(remaining))
             ):
                 raise RuntimeError(
                     "Refusing to kill foreign ArduCopter process(es) not owned by this checkout; "
@@ -224,9 +277,9 @@ class SitlLauncher:
             instance_dir.mkdir(parents=True, exist_ok=True)
             cmd = [str(sitl_bin), f"-I{spec.inst}", "--sysid", str(spec.inst + 1)]
             if is_gazebo:
-                cmd += ["--model", "JSON", "--home", spec.home_gazebo, "--sim-address", "127.0.0.1"]
+                cmd += ["--model", self.GAZEBO_MODEL, "--home", spec.home_gazebo, "--sim-address", "127.0.0.1"]
             else:
-                cmd += ["--model", "quad", "--home", spec.home_standalone]
+                cmd += ["--model", self.STANDALONE_MODEL, "--home", spec.home_standalone]
             # Keep the controller's SERIAL0/TCP connection private and mirror
             # each vehicle's MAVLink2 stream to QGroundControl on UDP 14550.
             cmd += ["--serial1", "udpclient:127.0.0.1:14550"]
