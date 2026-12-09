@@ -1,6 +1,6 @@
 # Project state — start here
 
-**Last verified:** 2026-11-20, branch `wip/decentralized-sitl-handoff-20261029` (frozen code `2e6daeb` + morning doc commit): 710 UNIT/INTEGRATION tests and `pyflakes` passed; overnight 32-run campaign `night-20261119b` finished cleanly (zero leftover processes, 14 GB free on `/`).
+**Last verified:** 2026-12-09, branch `wip/decentralized-sitl-handoff-20261029` (commits `9bdbc01` + doc commit): 721 UNIT/INTEGRATION tests and `pyflakes` passed; live 2D 10-drone SITL (`demo-check-20261209-2d-calm`) and 3D 6-drone Gazebo (`demo-check-20261209-3d-gazebo`, `HEADLESS=1`) both strict `PASS` (`1.0` 3-D truth coverage, 0 leftover processes, 13 GB free on `/`).
 **Rule for this file:** it is the single entry point. If it disagrees with an older document, this file wins; if it is wrong, fix it in the same commit that changes the facts.
 
 Any assistant (Claude, Codex, or other) or teammate should read, in order:
@@ -64,7 +64,7 @@ Git branches (remote): `master` (frozen demo), `work/decentralized-sitl-20261020
 - `experiments/` — sweeps and validation scripts. `scenarios/` — scripted live missions for `sitl.fleet_ctl`.
 - `tools/parameter_table.py` → `docs/PARAMETERS.md` (constants, `*Params` fields and selected constructor defaults; not CLI defaults or profile dictionaries; a test keeps it current).
 - `docs/history/legacy-scripts/` — 13 archived early scripts (not maintained).
-- `tests/` — 710 tests (UNIT/INTEGRATION on 2026-11-19; they do not prove live behaviour); CI runs `pyflakes sitl swarm_core simulator experiments tests tools` (0 warnings locally).
+- `tests/` — 721 tests (UNIT/INTEGRATION on 2026-12-09; they do not prove live behaviour); CI runs `pyflakes sitl swarm_core simulator experiments tests tools` (0 warnings locally).
 
 ## 4. Progress against the proposal (evidence-labelled)
 
@@ -91,7 +91,7 @@ Tracked as the backlog in `docs/history/agent-handoffs/CLAUDE_ONE_WEEK_PROMPT_20
 4. Dashboard: `session.count` vs `SwarmConsole.n` mismatch; commands lack structured results.
 5. **Updated 2026-11-19 (`c1e0882`):** mode-switch protocol now uses 3-D/ellipsoid separation checks, reconciles `mode_commit_unconfirmed`, refuses split-fleet switches, and preserves `formation_hold` on pre-start retry cancel (UNIT/INTEGRATION); partial-commit mode recovery still has limited live fault runs.
 6. ~~Several slot-assignment implementations~~ — the Hungarian cost/latching code is now one function (`swarm_core/assignment.py`) used by the simulator, library and planner (2026-11-01). Formation *shape* generators are still two sets (`swarm_core/formations.py` for the simulator, `sitl/formation_library.py` for live); merging them would change recorded simulator results, so it is deliberately not done.
-7. Repo hygiene: some raw `.log` evidence files under `docs/reports/evidence/VM_SPLIT_*` are tracked in Git, against the "keep raw logs out of Git" rule.
+7. **Resolved 2026-12-09 (`README.md`, `docs/CONSOLE_GUIDE.md`, `docs/DEMO_REHEARSAL_CHECKLIST.md` updated):** live demo checklist added; legacy `--agent-runtime process` docs removed. Remaining tracked-log repo hygiene: some raw `.log` evidence files under `docs/reports/evidence/VM_SPLIT_*` are in Git.
 8. Algorithm review (`docs/reports/ALGORITHM_REVIEW_2026-10-29.md`): guard priority, demo label, repulsion, assignment latching, recovery-rule pin and hybrid defaults are done (simulation). **Closed 2026-10-31:** route continuation (`sitl/route.py`, live SITL). **2026-11-19:** live `SIM_STATE` (108) 3-D truth & `--altitude-layers 3` verified in 10-drone SITL (`smoke-20261119-simstate-layers3-r2`: strict `PASS`, `true_3d_coverage_min=1.0`, ellipsoid min `3.271 m`); gain sweeps and hardware remain open.
 9. **Membership-change near-collisions (found 2026-10-31, mitigated 2026-11-01):** after a drone's agent died, rank-based slot redistribution sent survivors across each other (min gap 0.10 m). Barrier filter (`sitl/cbf_filter.py`) + minimum-motion Hungarian slot reassignment (`sitl/adaptive_membership.py`): live 10-drone SITL, one dead agent (the V apex), min gap **3.62 m, PASS** (`docs/reports/SAFETY_FILTER_AND_MEMBERSHIP_LIVE_SITL_2026-10-31.md`). One run per configuration; other losses / two losses / rejoin are UNIT only.
 11. **Position error dominates safety (SIMULATION, 2026-11-01):** with 1.5 m GPS error all three modes fell to 0.4-0.8 m median minimum gap with collisions in about half of 30-seed trials; wind of 3-5 m/s changed little (`docs/reports/STRESS_AND_SENSITIVITY_2026-10-31.md`). The 2.5 m gate and 2.8 m barrier distance are not justified for plain GNSS; re-derive from measured error (`docs/HARDWARE_READINESS_CHECKLIST.md`, gate 3.3).
@@ -115,7 +115,7 @@ Not verified / open:
 
 ## 7. Working agreements
 
-**Last known state:** branch `wip/decentralized-sitl-handoff-20261029`, ahead of GitHub `99a284e` with local commits `2914e99`..`2e6daeb` plus the 2026-11-20 campaign doc commit (unpushed; check `git log -1`). Frozen `master` (`11eccfc`) is separate. Checkpoint tag: `wip-checkpoint-20261029`.
+**Last known state:** branch `wip/decentralized-sitl-handoff-20261029` (on `origin` at `356085c`, plus unpushed 2026-12-09 commits `9bdbc01` and today's doc sync; check `git log -2`). Frozen `master` (`11eccfc`) is separate; `hw/integration` (`c177a39`) is separate on GitHub. Checkpoint tag: `wip-checkpoint-20261029`.
 
 - Claude's week ended; the user handed the writer role to Codex on 2026-11-11. One writer at a time. Log every session in the collaboration log; give Antigravity the handoff in `docs/history/agent-handoffs/ANTIGRAVITY_HANDOFF_2026-11-11.md` before it begins.
 - Focused commits; clean tree at handoff; no push/merge/PR/history rewrite without instruction.
@@ -208,6 +208,7 @@ Waiting on the user:
 
 ## Changelog (newest first; one line per change to this file)
 
+- 2026-12-09 — Antigravity — Hardened 2D/3D demos (`9bdbc01`: `fleet_ctl` strict GRADE gating + SIGTERM cleanup, `run_metrics`/`replay`/`operator_dashboard` active-metric & 3D fidelity, early CLI validation, `run_demo.py` sys.path, Gazebo Qt env unset); updated demo guides & `docs/DEMO_REHEARSAL_CHECKLIST.md`; verified 721 tests + 2D 10-drone SITL (`3.8 m` true min) + 3D 6-drone headless Gazebo (`4.169 m` true min) strict `PASS`.
 - 2026-11-20 — Antigravity — Archived 621 old .BINs (17.02 GB) to SSD and completed 32-run overnight campaign night-20261119b on 2e6daeb (realistic-layers3 7/9 PASS 4.77 m median vs baseline 5/9 PASS 2.81 m; gap 2/2 PASS + 3 timeouts; cut 3/5 PASS; 8x Gazebo MP4s).
 - 2026-11-19 — Antigravity — Added TCP EOF guard (ca43f65), 3-D mode-switch separation / unconfirmed sync / HOLD retry fix / CI lint (c1e0882), and verified live 10-drone SITL SIM_STATE + 3-layer smoke test PASS (3.271 m ellipsoid, 1.0 3-D coverage); 710 tests pass.
 - 2026-11-15 — Antigravity — Wired live SIM_STATE 3-D truth & coverage gates (2914e99), bipartite check & >=3-layer colouring (79175e9), ownership-based SITL cleanup (41a4887), and .BIN SIM 3-D audit (0/10 ellipsoid violations on stats-layers2); 706 UNIT/INTEGRATION tests pass.

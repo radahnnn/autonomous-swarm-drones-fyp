@@ -18,20 +18,38 @@ Experimental agent modes: `--control-mode decentralized` or `--control-mode hybr
 stable heartbeats and confirmed disarm; otherwise use `r <id>` to request recovery manually.
 Every run writes a dated `runs/console/` evidence folder; see [criteria and file format](RUN_EVIDENCE.md).
 
-Adaptive independent mode is opt-in while it is being validated:
+Recommended 2D demo command (10 drones, calm `matek-single-compass` profile, 3-layer ellipsoid separation):
 
 ```bash
 python3 -m sitl.swarm_console --drones 10 --standalone \
-  --control-mode decentralized --agent-runtime independent --adaptive-swarm \
-  --obstacle 5,0,2 --dashboard-port 8765
+  --control-mode hybrid --agent-runtime independent --adaptive-swarm \
+  --transition-protocol --altitude-layers 3 --layer-spacing 1.5 \
+  --gate-metric ellipsoid --vertical-radius 2.0 --dashboard-port 8765
 ```
 
-Open `http://127.0.0.1:8765` for the visual operator dashboard. It shows the
+Recommended 3D Gazebo demo commands (6 drones, in two terminals; see [DEMO_REHEARSAL_CHECKLIST.md](DEMO_REHEARSAL_CHECKLIST.md) for scripted `sitl.fleet_ctl` runs):
+
+```bash
+# Terminal 1
+STEP_MS=1.25 bash sitl/launch_gazebo_world.sh 6
+# Terminal 2
+python3 -m sitl.swarm_console --drones 6 --gazebo --control-mode hybrid \
+  --agent-runtime independent --adaptive-swarm --transition-protocol \
+  --ekf-timeout 1800 --time-scale 0.2 \
+  --altitude-layers 3 --layer-spacing 1.5 \
+  --gate-metric ellipsoid --vertical-radius 2.0 --dashboard-port 8766
+```
+
+Open `http://127.0.0.1:8765` (or `8766`) for the visual operator dashboard. It shows the
 vehicle map, mission target, active one-hop peer graph, elected leader, compact
-health state, movement controls and directed link-fault controls. It also shows
-Centralized, Decentralized and Hybrid profiles. Architecture changes are locked
-while any vehicle is airborne. When grounded, selecting another profile copies
-the exact relaunch command; the current controller is not hot-swapped in flight.
+health state, live run metrics (with horizontal/3-D/ellipsoid gate alignment), movement
+controls, directed link-fault controls, and in-flight architecture switching
+(`Centralized` / `Decentralized` / `Hybrid`, via synchronized blended mode switching).
+When grounded, choosing another architecture restarts cleanly; in flight, `mode <name>`
+(or the dashboard button) runs the synchronized switch protocol with automatic rollback
+on failure. Note: `triangle` (n=5..10), odd `ring`, and `grid` (n=3,5,8) contain odd
+nearest-neighbor cycles and require `--altitude-layers 3` (2 layers are rejected at CLI
+startup).
 
 Discovery packets reach all configured agents, while guidance uses a dynamically repaired
 one-hop ring. Each node independently derives active membership, elects the lowest live ID as
@@ -106,18 +124,17 @@ See [the hardening report](reports/HYBRID_HARDENING_2026-10-20.md) for subsequen
 The adaptive ten-agent run and visual controller are documented in
 [the 24 October build report](reports/ADAPTIVE_DECENTRALIZED_BUILD_2026-10-24.md).
 
-## Experimental recovery and process controls
+## Independent-agent runtime and recovery controls
 
-- `--agent-runtime process`: one controller process per drone, still on this host.
+- `--agent-runtime independent`: every drone runs its own agent process (`sitl/independent_agent_node.py`) with its own MAVLink link and peer UDP bus (older `local`/`process` runtimes are archived under `archive/legacy_runtimes/`).
 - `status`: mode/blend, fresh peer count, telemetry age, recovery state and horizontal separation.
 - `coord off` / `coord on`: simulated coordinator heartbeat loss/restore in hybrid mode.
 - Movement and formation changes are blocked during a fault or recovery. Hybrid mission changes
-  are also blocked while the coordinator is disconnected. Local/hybrid in-flight morphs remain disabled.
+  are also blocked while the coordinator is disconnected.
 - Rejoin requires fresh fleet positions and a clear straight horizontal corridor with 2.5 m clearance;
   only one recovery runs at a time. This screening is not a collision-free trajectory guarantee.
-- `--auto-recover` remains opt-in and only applies to heartbeat-loss faults after stable fresh
-  heartbeats and confirmed disarm. Operator-injected faults require an explicit rejoin.
-- Controller process failure requests LAND; restart the session to restore that controller.
+- Scripted end-to-end runner (`sitl/fleet_ctl.py`): runs a scenario script, writes `SHA256SUMS` and `GRADE.json`, and exits non-zero unless both scenario steps and strict `GRADE.json` (`PASS`) succeed.
+- Controller process failure in centralized/failsafe setups requests LAND; use `kill-agent`/`restart` or `q` for orderly teardown.
 
 Protocol and limitations: [AGENT_PROTOCOL.md](AGENT_PROTOCOL.md).
 

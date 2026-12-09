@@ -4,26 +4,32 @@ Final Year Project (BEE-60), Department of Electrical Engineering · Supervisor:
 
 This project combines a multi-drone swarm simulator, ArduPilot Software-in-the-Loop (SITL) experiments, and a separate hardware-matched controller-identification study. Simulation and SITL results are not evidence of physical-airframe flight performance.
 
-> **Current status, folder map, defects and plan:** [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md). AI assistants: see `AGENTS.md` / `CLAUDE.md`.
+> **Current status, folder map, defects and plan:** [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) · **Demo checklist:** [docs/DEMO_REHEARSAL_CHECKLIST.md](docs/DEMO_REHEARSAL_CHECKLIST.md). AI assistants: see `AGENTS.md` / `CLAUDE.md`.
 
-## Experimental branch: decentralized and hybrid SITL
+## Active development branch: decentralized and hybrid SITL
 
-This branch (`work/decentralized-sitl-20261020`) adds per-agent decentralized/hybrid guidance,
-reserved-slot recovery safeguards, and optional separate controller processes. The stable demo
-branch remains separate. Read the [hardening report](docs/reports/HYBRID_HARDENING_2026-10-20.md)
-for implementation limits, preserved failed/passing SITL runs, and the 90-trial software comparison.
-In the burst-loss/outage comparison, centralized passed 8/10, decentralized 10/10, and hybrid 9/10;
-hybrid still violated the 2.5 m spacing criterion in one seed. This is not a hardware result.
+This branch (`wip/decentralized-sitl-handoff-20261029`) runs each drone with an independent
+controller agent (`--agent-runtime independent`), synchronized mode switching, synchronized
+formation transitions (`--transition-protocol`), 3-D `SIM_STATE` truth, and conflict-free
+altitude layering (`--altitude-layers 3`). The older `local`/`process` runtimes are archived
+under `archive/legacy_runtimes/`, and the frozen baseline `master` branch remains separate.
+Accurate architectural framing: *distributed execution* (each agent flies its own vehicle and
+holds relative separation from peers) with *centralized transition planning*. This is not a
+hardware or physical-flight result.
 
 ```bash
-python3 -m sitl.swarm_console --drones 5 --standalone --control-mode hybrid --agent-runtime process
+# 2D 10-drone interactive demo with browser dashboard (http://127.0.0.1:8765)
+python3 -m sitl.swarm_console --drones 10 --standalone --control-mode hybrid \
+  --agent-runtime independent --adaptive-swarm --transition-protocol \
+  --altitude-layers 3 --layer-spacing 1.5 --gate-metric ellipsoid --vertical-radius 2.0 \
+  --dashboard-port 8765
 ```
 
-The console still owns transport and mission distribution; separate processes are not independent
-onboard deployment. See [the protocol](docs/AGENT_PROTOCOL.md) and [console guide](docs/CONSOLE_GUIDE.md).
-The [software acceptance matrix](docs/SOFTWARE_ACCEPTANCE_MATRIX.md) lists the
-shared measurement definitions, proposed completion gates, and current evidence
-for the proposal objectives.
+Agents still run on the host unless external-agent deployment is configured; this is not
+onboard microcontroller deployment. See [the protocol](docs/AGENT_PROTOCOL.md),
+[console guide](docs/CONSOLE_GUIDE.md), and [demo rehearsal checklist](docs/DEMO_REHEARSAL_CHECKLIST.md).
+The [software acceptance matrix](docs/SOFTWARE_ACCEPTANCE_MATRIX.md) lists the shared
+measurement definitions, proposed completion gates, and current evidence.
 
 ## Current implementation
 
@@ -76,24 +82,44 @@ Create an environment, install project dependencies, and run the tests:
 ```bash
 git clone https://github.com/radahnnn/autonomous-swarm-drones-fyp.git
 cd autonomous-swarm-drones-fyp
-python3 -m pip install -e ".[dev]"
-python3 -m pip install -e ".[sitl]"  # needed for live MAVLink/SITL use
+python3 -m pip install -e ".[all]"   # installs dev + MAVLink/SITL dependencies
 python3 -m pytest -q tests
 ```
 
-Start the standalone five-drone console:
+Fast numerical 2D simulation demo:
 
 ```bash
-python3 -m sitl.swarm_console --drones 5 --standalone
+python3 experiments/run_demo.py --profile assumed_baseline --seed 123
 ```
 
-For Gazebo, first start the matching Gazebo world/plugin as described in the console guide, then run:
+2D interactive ArduPilot SITL console (10 drones, 3 altitude layers, dashboard at `http://127.0.0.1:8765`):
 
 ```bash
-python3 -m sitl.swarm_console --drones 5 --gazebo
+python3 -m sitl.swarm_console --drones 10 --standalone --control-mode hybrid \
+  --agent-runtime independent --adaptive-swarm --transition-protocol \
+  --altitude-layers 3 --layer-spacing 1.5 --gate-metric ellipsoid --vertical-radius 2.0 \
+  --dashboard-port 8765
 ```
 
-The five-drone Gazebo run passed the console's EKF readiness gate after convergence on 20 October. See the validation report above for that run's results and limits.
+3D Gazebo interactive demo (start the Gazebo world in terminal 1, then start the console in terminal 2; see [docs/DEMO_REHEARSAL_CHECKLIST.md](docs/DEMO_REHEARSAL_CHECKLIST.md) for scripted `fleet_ctl` runs and replay):
+
+```bash
+# Terminal 1 (6-drone Gazebo world at 1.25 ms physics step)
+STEP_MS=1.25 bash sitl/launch_gazebo_world.sh 6
+
+# Terminal 2 (once Gazebo is running)
+python3 -m sitl.swarm_console --drones 6 --gazebo --control-mode hybrid \
+  --agent-runtime independent --adaptive-swarm --transition-protocol \
+  --ekf-timeout 1800 --time-scale 0.2 \
+  --altitude-layers 3 --layer-spacing 1.5 --gate-metric ellipsoid --vertical-radius 2.0 \
+  --dashboard-port 8766
+```
+
+Read-only replay of any recorded run:
+
+```bash
+python3 -m sitl.replay runs/independent/<run>/evidence --port 8766 --speed 4
+```
 
 ## Main directories
 
