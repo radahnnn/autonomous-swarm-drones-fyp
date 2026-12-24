@@ -1,5 +1,8 @@
 # Physical Drone Hardware Integration (Matek H743-SLIM V3)
 
+> 🛑 **Read [LESSONS_LEARNED.md](LESSONS_LEARNED.md) before working on the drone.** It lists the safety
+> rules, the parameter file you must never load, and the mistakes that already cost us days.
+
 This directory contains configuration, parameter backups, diagnostic scripts, and documentation for the physical swarm quadcopter hardware connected and verified via USB-C MAVLink.
 
 ---
@@ -69,6 +72,7 @@ tunnel carries MAVLink both ways, and the ESP32 bridges it to Wi-Fi (UDP 14552 f
 hardware/
 ├── README.md                          # This hardware documentation
 ├── ESP32_CAN_LINK.md                  # ESP32 <-> FC CAN/DroneCAN link + Wi-Fi bridge (full guide)
+├── LESSONS_LEARNED.md                 # Do / don't checklists and debug order (read first)
 ├── esp32/
 │   ├── CAN_Link_Test/                 # Wiring + two-way CAN link test sketch (run first)
 │   └── ESP32_DroneCAN_Node/           # DroneCAN node + MAVLink bridge (DIAG / USB / Wi-Fi)
