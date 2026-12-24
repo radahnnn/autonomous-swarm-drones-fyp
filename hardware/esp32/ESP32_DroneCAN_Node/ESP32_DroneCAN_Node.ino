@@ -45,6 +45,9 @@ const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
 // The IP address comes from the network (DHCP). Until the laptop sends something, MAVLink is
 // broadcast to the whole network on UDP_PORT; after that it goes only to the laptop that answered.
 bool gcsKnown = false;
+// Wi-Fi transmit power. Lower it if the ESP32 keeps resetting with "Brownout detector was triggered"
+// (weak USB supply). Options: WIFI_POWER_19_5dBm (max), _15dBm, _11dBm, _8_5dBm, _5dBm (shorter range).
+#define WIFI_TX_POWER WIFI_POWER_19_5dBm
 const uint16_t UDP_PORT = 14552 + 10 * (DRONE_ID - 1);
 WiFiUDP udp;
 IPAddress replyIp;
@@ -292,8 +295,10 @@ void setup() {
 #if OUTPUT_MODE == 2
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
+  WiFi.setTxPower(WIFI_TX_POWER);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.setTxPower(WIFI_TX_POWER);
   replyPort = UDP_PORT;
   udp.begin(UDP_PORT);
 #endif

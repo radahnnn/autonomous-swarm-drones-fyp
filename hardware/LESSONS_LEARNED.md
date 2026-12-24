@@ -77,6 +77,9 @@ The 9 parameters the CAN link needs are in [ESP32_CAN_LINK.md §3](ESP32_CAN_LIN
 | FC ports on Windows: "ArduPilot MAVLink" (e.g. COM11) is for scripts and QGC, "ArduPilot SLCAN" is not | Scripts on the SLCAN port get no heartbeat |
 | On Windows, clone with `git -c core.longpaths=true clone …` into a short path (e.g. `Documents\`) | Some file names exceed Windows' path limit, and the checkout breaks |
 | Check the ESP32's **power wire** if it drops off Wi-Fi (`Test-Connection <ESP IP>`) | A loose power wire made the ESP32 disappear mid-test |
+| If an ESP32 resets with **`Brownout detector was triggered`** as soon as Wi-Fi starts, change the USB cable/power source; if that fails, **use another ESP32 board** (or add 470–1000 µF across 3V3–GND) | Drone 2's first ESP32 ran CAN fine but reset ~40× in 25 s with Wi-Fi on, on every port and even at low TX power. A third board worked first time. Lowering `WIFI_TX_POWER` does not fix the start-up spike. |
+| Give every flight controller its own **`SYSID_THISMAV`** (drone 1 = 1, drone 2 = 2) | Drone 2 had drone 1's settings loaded, including `SYSID_THISMAV = 1`, so the laptop could not tell the two apart |
+| After loading another drone's parameter file, **recalibrate accelerometer and compass** | Calibration values are per board, and drone 2 appears to carry drone 1's |
 
 ## 7. Debug order that works (from symptom to cause)
 
