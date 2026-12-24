@@ -1,0 +1,124 @@
+# CAN link evidence, ESP32 <-> Matek H743 (ArduCopter 4.6.2), 2026-12-23/24
+# Key lines from every serial / test run. Repeated per-second lines are shortened.
+# Run 1: FC unpowered. Runs 2-3: FC powered but CAN disabled (CAN_P1_DRIVER=0). Run 4 (23:55): after enabling CAN at 250k.
+# Later runs: ESP32_DroneCAN_Node (DIAG, USB and Wi-Fi modes) and laptop read-only tests.
+
+===== 2026-12-23 23:36:57 COM6 30s =====
+================ CAN_Link_Test (ESP32 <-> ArduPilot DroneCAN) ================
+[1] RX PIN CHECK (GPIO18, transceiver RX idle level)
+    RX PIN: OK (idles HIGH)
+    250k  frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    1000k frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    500k  frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    RESULT: no rate decoded traffic (FC CAN off, wiring, or CANH/CANL swapped)
+[3] DRONECAN NODE 42 at 250k (normal mode)
+    ESP32 -> FC : FAIL
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : FAIL (nobody acknowledges)
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : FAIL (nobody acknowledges)
+
+===== 2026-12-23 23:43:04 COM6 35s =====
+================ CAN_Link_Test (ESP32 <-> ArduPilot DroneCAN) ================
+[1] RX PIN CHECK (GPIO18, transceiver RX idle level)
+    RX PIN: OK (idles HIGH)
+    250k  frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    1000k frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    500k  frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    RESULT: no rate decoded traffic (FC CAN off, wiring, or CANH/CANL swapped)
+[3] DRONECAN NODE 42 at 250k (normal mode)
+    ESP32 -> FC : FAIL
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : FAIL (nobody acknowledges)
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : FAIL (nobody acknowledges)
+
+===== 2026-12-23 23:46:14 COM6 22s =====
+================ CAN_Link_Test (ESP32 <-> ArduPilot DroneCAN) ================
+[1] RX PIN CHECK (GPIO18, transceiver RX idle level)
+    RX PIN: OK (idles HIGH)
+    250k  frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    1000k frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    500k  frames     0 (extended     0)  bus errors     0  rx_err 0  -> SILENT (no traffic)
+    RESULT: no rate decoded traffic (FC CAN off, wiring, or CANH/CANL swapped)
+[3] DRONECAN NODE 42 at 250k (normal mode)
+    ESP32 -> FC : FAIL
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : FAIL (nobody acknowledges)
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : FAIL (nobody acknowledges)
+
+===== 2026-12-23 23:55:20 COM6 30s =====
+================ CAN_Link_Test (ESP32 <-> ArduPilot DroneCAN) ================
+[1] RX PIN CHECK (GPIO18, transceiver RX idle level)
+    RX PIN: OK (idles HIGH, and toggles: bus traffic present)
+    250k  frames  7459 (extended  7459)  bus errors     0  rx_err 0  -> MATCH
+    1000k frames     0 (extended     0)  bus errors  3132  rx_err 0  -> ERRORS (wrong rate or wiring)
+    500k  frames     0 (extended     0)  bus errors  3088  rx_err 0  -> ERRORS (wrong rate or wiring)
+    RESULT: FC traffic decoded at 250k
+[3] DRONECAN NODE 42 at 250k (normal mode)
+    ESP32 -> FC : FAIL
+    FC -> ESP32 : FAIL (bus silent)
+    ESP32 -> FC : OK (frames ACKed, FC requested node 42 info)
+    FC -> ESP32 : OK
+    *** TWO-WAY COMMUNICATION CONFIRMED ***
+    ESP32 -> FC : OK (frames ACKed, FC requested node 42 info)
+    FC -> ESP32 : OK
+
+===== 2026-12-23 23:56:32 COM6 30s =====
+DroneCAN MAVLink bridge: node 100, port 0, CAN started on TX5/RX18
+LINK ESP->FC: FAIL  FC->ESP: OK   (frames ACKed 0, FC NodeStatus 1)
+frames rx 32 tx 0 (txq full 0) | tunnel pkts 0, MAVLink in 0 B/s out 0 B/s | heartbeats 0/s (total 0, sysid 0) | FC node 10 | nodeinfo req 0
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 1, FC NodeStatus 2)
+frames rx 46 tx 1 (txq full 0) | tunnel pkts 0, MAVLink in 0 B/s out 0 B/s | heartbeats 0/s (total 0, sysid 0) | FC node 10 | nodeinfo req 0
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 2, FC NodeStatus 3)
+
+===== 2026-12-24 00:04:17 COM6 25s =====
+DroneCAN MAVLink bridge: node 100, port 0, CAN started on TX5/RX18
+LINK ESP->FC: FAIL  FC->ESP: OK   (frames ACKed 0, FC NodeStatus 1)
+frames rx 38 tx 0 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 1, sysid 1) | FC node 10 | nodeinfo req 0
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 1, FC NodeStatus 2)
+frames rx 52 tx 1 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 2, sysid 1) | FC node 10 | nodeinfo req 0
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 2, FC NodeStatus 3)
+frames rx 53 tx 12 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 25, sysid 1) | FC node 10 | nodeinfo reqHEARTBEAT via CAN tunnel: sysid 1 comp 0 type 2 autopilot 3 armed False
+PARAM_REQUEST_READ CAN_D1_UC_NODE -> PARAM_VALUE 10  (548 ms round trip)
+PARAM_REQUEST_READ CAN_D1_UC_S1_NOD -> PARAM_VALUE 100  (502 ms round trip)
+
+===== 2026-12-24 00:08:10 COM6 12s =====
+DroneCAN MAVLink bridge: node 100, port 0, CAN started on TX5/RX18
+LINK ESP->FC: FAIL  FC->ESP: OK   (frames ACKed 0, FC NodeStatus 1)
+frames rx 33 tx 0 (txq full 0) | tunnel pkts 1, MAVLink in 0 B/s out 0 B/s | heartbeats 0/s (total 0, sysid 0) | FC node 10 | nodeinfo req 0
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 1, FC NodeStatus 2)
+frames rx 52 tx 1 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 1, sysid 1) | FC node 10 | nodeinfo req 0
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 2, FC NodeStatus 3)
+
+===== 2026-12-24 00:24:24 COM6 20s =====
+DroneCAN MAVLink bridge: node 100, port 0, CAN started on TX5/RX18
+LINK ESP->FC: FAIL  FC->ESP: OK   (frames ACKed 0, FC NodeStatus 2)
+frames rx 40 tx 0 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 1, sysid 1) | FC node 10 | nodeinfo req 0
+WiFi connecting  SSID <lab-wifi>  ESP IP 0.0.0.0  RSSI -66 dBm  UDP port 14552  laptop not yet (broadcasting)
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 1, FC NodeStatus 3)
+frames rx 52 tx 1 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 2, sysid 1) | FC node 10 | nodeinfo req 0
+WiFi connecting  SSID <lab-wifi>  ESP IP 0.0.0.0  RSSI -66 dBm  UDP port 14552  laptop not yet (broadcasting)
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 2, FC NodeStatus 4)
+WiFi connected  SSID <lab-wifi>  ESP IP 192.168.0.110  RSSI -68 dBm  UDP port 14552  laptop not yet (broadcasting)
+WiFi connected  SSID <lab-wifi>  ESP IP 192.168.0.110  RSSI -68 dBm  UDP port 14552  laptop not yet (broadcasting)
+Listening on UDP 14552 for drone 1 ...
+HEARTBEAT over Wi-Fi+CAN from 0.0.0.0:14552: sysid 1 type 2 autopilot 3 armed False
+PARAM_REQUEST_READ CAN_D1_UC_NODE -> PARAM_VALUE 10  (283 ms round trip)
+PARAM_REQUEST_READ CAN_D1_UC_S1_NOD -> PARAM_VALUE 100  (215 ms round trip)
+
+===== 2026-12-24 00:24:41 COM6 8s =====
+DroneCAN MAVLink bridge: node 100, port 0, CAN started on TX5/RX18
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 11, FC NodeStatus 2)
+frames rx 41 tx 11 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 1, sysid 1) | FC node 10 | nodeinfo req 1
+WiFi connecting  SSID <lab-wifi>  ESP IP 0.0.0.0  RSSI -73 dBm  UDP port 14552  laptop not yet (broadcasting)
+LINK ESP->FC: OK  FC->ESP: OK   (frames ACKed 12, FC NodeStatus 3)
+frames rx 52 tx 1 (txq full 0) | tunnel pkts 2, MAVLink in 21 B/s out 0 B/s | heartbeats 1/s (total 2, sysid 1) | FC node 10 | nodeinfo req 0
+WiFi connecting  SSID <lab-wifi>  ESP IP 0.0.0.0  RSSI -69 dBm  UDP port 14552  laptop not yet (broadcasting)
+WiFi connected  SSID <lab-wifi>  ESP IP 192.168.0.110  RSSI -68 dBm  UDP port 14552  laptop not yet (broadcasting)
+WiFi connected  SSID <lab-wifi>  ESP IP 192.168.0.110  RSSI -67 dBm  UDP port 14552  laptop not yet (broadcasting)
+Listening on UDP 14552 for drone 1 ...
+HEARTBEAT over Wi-Fi+CAN from 0.0.0.0:14552: sysid 1 type 2 autopilot 3 armed False
+PARAM_REQUEST_READ CAN_D1_UC_NODE -> PARAM_VALUE 10  (211 ms round trip)
+PARAM_REQUEST_READ CAN_D1_UC_S1_NOD -> PARAM_VALUE 100  (86 ms round trip)

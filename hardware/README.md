@@ -35,6 +35,19 @@ This directory contains configuration, parameter backups, diagnostic scripts, an
 
 ---
 
+## 2a. ESP32 ⇄ Flight Controller Link over CAN (Dec 2026)
+
+**Working and bench-verified on 2026-12-23/24.** An ESP32 + SN65HVD230 CAN transceiver connects to
+the FC's CAN port (DroneCAN, 250 kbit/s, no soldering on the FC). ArduPilot's serial-over-DroneCAN
+tunnel carries MAVLink both ways, and the ESP32 bridges it to Wi-Fi (UDP 14552 for drone 1).
+
+➡️ **Full details, wiring, parameters, firmware, tests and debug history: [ESP32_CAN_LINK.md](ESP32_CAN_LINK.md)**
+
+> ⚠️ **Do not load `params/matek_h743_quad_20261006.param` into the FC.** It has `CAN_P1_DRIVER = 0`
+> and no tunnel settings, so it switches the CAN link off. Use `params/matek_h743_quad_20261224_can.param`.
+
+---
+
 ## 3. MicroSD Card & Blackbox Logging Setup
 
 * **Socket Location:** On the **Matek H743-SLIM V3**, the push-push MicroSD slot is soldered to the **UNDERSIDE (bottom)** of the blue flight controller board, inside the ~3–4 mm gap between the flight controller and the 4-in-1 ESC board.
@@ -52,12 +65,24 @@ This directory contains configuration, parameter backups, diagnostic scripts, an
 ```text
 hardware/
 ├── README.md                          # This hardware documentation
+├── ESP32_CAN_LINK.md                  # ESP32 <-> FC CAN/DroneCAN link + Wi-Fi bridge (full guide)
+├── esp32/
+│   ├── CAN_Link_Test/                 # Wiring + two-way CAN link test sketch (run first)
+│   └── ESP32_DroneCAN_Node/           # DroneCAN node + MAVLink bridge (DIAG / USB / Wi-Fi)
 ├── params/
-│   └── matek_h743_quad_20261006.param # Clean backup of all 1,283 flight parameters
-└── scripts/
-    ├── read_drone_info.py             # Live MAVLink telemetry & diagnostic reader
-    ├── export_parameters.py           # Tool to download and dump parameters from FC
-    └── launch_qgroundcontrol.sh       # Wayland/X11 launcher for QGroundControl v5.1.5
+│   ├── matek_h743_quad_20261006.param # Old backup (CAN OFF, do not load)
+│   └── matek_h743_quad_20261224_can.param # Current backup with CAN + MAVLink tunnel enabled
+├── scripts/
+│   ├── read_drone_info.py             # Live MAVLink telemetry & diagnostic reader
+│   ├── export_parameters.py           # Tool to download and dump parameters from FC
+│   ├── launch_qgroundcontrol.sh       # Wayland/X11 launcher for QGroundControl v5.1.5
+│   ├── fc_params.py                   # Find / back up / set / verify FC params, reboot FC
+│   ├── fc_can_check.py                # Read-only: FC CAN bus stats (@SYS/can0_stats.txt)
+│   ├── read_serial.py                 # Reset ESP32 and capture its serial log
+│   ├── tunnel_read_test.py            # Read-only MAVLink test through ESP32 USB + CAN
+│   └── wifi_read_test.py              # Read-only MAVLink test through Wi-Fi + ESP32 + CAN
+└── test_results/
+    └── can_link_evidence_2026-12-23.txt # Key log lines proving the CAN / tunnel / Wi-Fi link
 ```
 
 ---
