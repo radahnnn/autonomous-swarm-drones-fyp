@@ -1,0 +1,174 @@
+{
+  "recorded_unix": 1798103708.5125751,
+  "duration_s": 180.0,
+  "ping_hz": 5,
+  "vehicle_armed_during_test": false,
+  "path": "laptop <-Wi-Fi UDP-> ESP32 <-DroneCAN 250k tunnel 115200-> Matek H743 (ArduCopter 4.6.2)",
+  "wifi_can": {
+    "rtt_ms": {
+      "n": 895,
+      "mean": 50.02,
+      "std": 58.29,
+      "min": 14.36,
+      "p50": 36.2,
+      "p95": 113.97,
+      "p99": 293.93,
+      "max": 713.89
+    },
+    "one_way_latency_est_s": {
+      "latency_mean": 0.025,
+      "latency_std": 0.0291,
+      "note": "RTT/2; assumes symmetric link"
+    },
+    "pings": 900,
+    "lost": 5,
+    "packet_loss_rate": 0.0056,
+    "loss_bursts": 5,
+    "longest_burst_pings": 1,
+    "longest_outage_s": 0.2,
+    "gilbert_elliott": {
+      "p_g_to_b": 0.0056,
+      "p_b_to_g": 1.0,
+      "step_s": 0.2
+    }
+  },
+  "usb_baseline": {
+    "rtt_ms": {
+      "n": 911,
+      "mean": 11.72,
+      "std": 1.21,
+      "min": 3.01,
+      "p50": 11.7,
+      "p95": 13.52,
+      "p99": 14.72,
+      "max": 19.06
+    },
+    "one_way_latency_est_s": {
+      "latency_mean": 0.0059,
+      "latency_std": 0.0006,
+      "note": "RTT/2; assumes symmetric link"
+    },
+    "pings": 911,
+    "lost": 0,
+    "packet_loss_rate": 0.0,
+    "loss_bursts": 0,
+    "longest_burst_pings": 0,
+    "longest_outage_s": 0,
+    "gilbert_elliott": {
+      "p_g_to_b": 0.0,
+      "p_b_to_g": null,
+      "step_s": 0.2
+    }
+  },
+  "message_rates": {
+    "ATTITUDE": {
+      "count": 1816,
+      "rate_hz": 9.98,
+      "gap_ms": {
+        "n": 1815,
+        "mean": 100.24,
+        "std": 26.11,
+        "min": 0.1,
+        "p50": 100.3,
+        "p95": 123.8,
+        "p99": 188.3,
+        "max": 444.4
+      }
+    },
+    "GLOBAL_POSITION_INT": {
+      "count": 1817,
+      "rate_hz": 9.98,
+      "gap_ms": {
+        "n": 1816,
+        "mean": 100.19,
+        "std": 25.35,
+        "min": 0.1,
+        "p50": 100.3,
+        "p95": 124.1,
+        "p99": 190.8,
+        "max": 444.4
+      }
+    },
+    "GPS_RAW_INT": {
+      "count": 912,
+      "rate_hz": 5.01,
+      "gap_ms": {
+        "n": 911,
+        "mean": 199.62,
+        "std": 37.23,
+        "min": 0.2,
+        "p50": 200.3,
+        "p95": 229.1,
+        "p99": 329.5,
+        "max": 608.6
+      }
+    },
+    "HEARTBEAT": {
+      "count": 181,
+      "rate_hz": 0.99,
+      "gap_ms": {
+        "n": 180,
+        "mean": 1010.55,
+        "std": 115.45,
+        "min": 549.4,
+        "p50": 1002.2,
+        "p95": 1027.6,
+        "p99": 1936.3,
+        "max": 2049.4
+      }
+    },
+    "STATUSTEXT": {
+      "count": 10,
+      "rate_hz": 0.07,
+      "gap_ms": {
+        "n": 9,
+        "mean": 13686.76,
+        "std": 15304.76,
+        "min": 0.1,
+        "p50": 0.3,
+        "p95": 31061.5,
+        "p99": 31061.5,
+        "max": 31061.5
+      }
+    },
+    "SYS_STATUS": {
+      "count": 363,
+      "rate_hz": 1.99,
+      "gap_ms": {
+        "n": 362,
+        "mean": 502.2,
+        "std": 62.79,
+        "min": 35.0,
+        "p50": 501.0,
+        "p95": 524.0,
+        "p99": 623.9,
+        "max": 1232.7
+      }
+    },
+    "TIMESYNC": {
+      "count": 1816,
+      "rate_hz": 9.98,
+      "gap_ms": {
+        "n": 1815,
+        "mean": 100.18,
+        "std": 83.98,
+        "min": 0.0,
+        "p50": 91.1,
+        "p95": 203.3,
+        "p99": 234.1,
+        "max": 654.3
+      }
+    }
+  },
+  "requested_rates_hz": {
+    "GLOBAL_POSITION_INT": 10,
+    "LOCAL_POSITION_NED": 10,
+    "ATTITUDE": 10,
+    "GPS_RAW_INT": 5,
+    "SYS_STATUS": 2
+  },
+  "gps_stationary": {
+    "samples": 0,
+    "note": "no 3D GPS fix during the test (indoors?)"
+  }
+}

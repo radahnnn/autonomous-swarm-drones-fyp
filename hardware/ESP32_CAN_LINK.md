@@ -187,6 +187,22 @@ PARAM_REQUEST_READ CAN_D1_UC_S1_NOD -> PARAM_VALUE 100  (86 ms round trip)
 
 Wi-Fi signal on the bench: −66 to −73 dBm.
 
+### Measured link and telemetry data for the software side
+
+`test_results/link_data_20261224/` has 3 minutes of real data: every ping round trip, telemetry
+CSV, a `.tlog`, and `summary.json`. Its README maps the results onto `swarm_core` parameters.
+Headline numbers (Wi-Fi + ESP32 + CAN, bench):
+
+| | Assumed in `swarm_core` | Measured |
+|---|---|---|
+| One-way latency mean | 20 ms | **25 ms** (median 18 ms) |
+| Latency jitter (std) | 5 ms | **29 ms**, long tail: p95 RTT 114 ms, max 714 ms |
+| Packet loss | 0 % | **0.56 %**, isolated single losses |
+| Position telemetry at 10 Hz | n/a | 9.98 Hz achieved, largest gap 0.44 s (> `neighbor_timeout` 0.30 s) |
+| Direct USB baseline | n/a | 5.9 ms one-way |
+
+GPS noise could not be measured indoors. Re-run `scripts/record_link_data.py` outdoors.
+
 ## 7. What went wrong, and the fixes (debug history)
 
 | Problem | Evidence | Fix |

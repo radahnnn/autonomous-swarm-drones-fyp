@@ -43,6 +43,9 @@ tunnel carries MAVLink both ways, and the ESP32 bridges it to Wi-Fi (UDP 14552 f
 
 ➡️ **Full details, wiring, parameters, firmware, tests and debug history: [ESP32_CAN_LINK.md](ESP32_CAN_LINK.md)**
 
+➡️ **Real measured link + telemetry data for the software models (latency, jitter, loss, message rates):
+[test_results/link_data_20261224/README.md](test_results/link_data_20261224/README.md)**
+
 > ⚠️ **Do not load `params/matek_h743_quad_20261006.param` into the FC.** It has `CAN_P1_DRIVER = 0`
 > and no tunnel settings, so it switches the CAN link off. Use `params/matek_h743_quad_20261224_can.param`.
 
@@ -80,9 +83,11 @@ hardware/
 │   ├── fc_can_check.py                # Read-only: FC CAN bus stats (@SYS/can0_stats.txt)
 │   ├── read_serial.py                 # Reset ESP32 and capture its serial log
 │   ├── tunnel_read_test.py            # Read-only MAVLink test through ESP32 USB + CAN
-│   └── wifi_read_test.py              # Read-only MAVLink test through Wi-Fi + ESP32 + CAN
+│   ├── wifi_read_test.py              # Read-only MAVLink test through Wi-Fi + ESP32 + CAN
+│   └── record_link_data.py            # Records latency / loss / telemetry data for the software models
 └── test_results/
-    └── can_link_evidence_2026-12-23.txt # Key log lines proving the CAN / tunnel / Wi-Fi link
+    ├── can_link_evidence_2026-12-23.txt # Key log lines proving the CAN / tunnel / Wi-Fi link
+    └── link_data_20261224/            # Real latency, loss, telemetry (.tlog/CSV) + summary for swarm_core
 ```
 
 ---
