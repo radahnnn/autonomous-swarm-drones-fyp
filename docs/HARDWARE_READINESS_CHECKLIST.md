@@ -28,10 +28,10 @@ unmet one. Anything marked *propellers off* must be done with the propellers phy
 ## Gate 2 - Companion link (propellers off)
 | # | Requirement | Evidence |
 |---|---|---|
-| 2.1 | The ESP32 (or companion) role and its link to the FC are decided and demonstrated: a **connectorized UART/MAVLink path first**; CAN only as a separate experiment. Today only USB enumeration of the ESP32 is verified | `hardware/reports/` bench report |
+| 2.1 | The ESP32 (or companion) role and its link to the FC are decided and demonstrated. **Decided 2026-12-24:** ESP32 = MAVLink Wi-Fi relay, FC link = DroneCAN serial tunnel over the CAN connector (no solder). **Demonstrated (PHYSICAL, props off):** two-way CAN, heartbeats and read-only requests over Wi-Fi + CAN. UART is a fallback only | `hardware/ESP32_CAN_LINK.md`, `hardware/test_results/` |
 | 2.2 | Heartbeat both ways, setpoint accepted in GUIDED, loss of the companion link makes the FC fall back to its own failsafe (not hover forever) | Bench log with timestamps |
 | 2.3 | The agent runs against a real FC's telemetry with the flight battery disconnected / props off, using the same `IndependentAgentNode` path as SITL | Run folder under `runs/` |
-| 2.4 | Peer links (Wi-Fi/UDP) tested with the real radios: HMAC key provisioned per aircraft, measured latency and loss, clock-sync uncertainty read from the console against `docs/reports/...` budget (`sitl/clock_budget.py`) | `docs/PHYSICAL_NETWORK_VALIDATION_PLAN.md` filled in |
+| 2.4 | Peer links (Wi-Fi/UDP) tested with the real radios: HMAC key provisioned per aircraft, measured latency and loss, clock-sync uncertainty read from the console against `docs/reports/...` budget (`sitl/clock_budget.py`). **Partial 2026-12-24:** ground⇄drone latency/loss over the real Wi-Fi + CAN link measured (`hardware/test_results/link_data_20261224/`); peer drone⇄drone links not yet | `docs/PHYSICAL_NETWORK_VALIDATION_PLAN.md` filled in |
 
 ## Gate 3 - First flight, one aircraft, tethered or low and slow
 | # | Requirement | Evidence |

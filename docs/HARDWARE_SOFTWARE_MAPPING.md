@@ -39,13 +39,15 @@ to qualify as decentralized.
 | Current software boundary | Physical equivalent | Current readiness |
 | --- | --- | --- |
 | `independent_agent_node` | Per-aircraft companion running one agent | Process boundary and SITL behavior tested; not deployed onboard |
-| MAVLink TCP connection to SITL | MAVLink UART/telemetry port to that aircraft's Matek | Agent now accepts serial device paths and configurable baud/system ID; only TCP SITL has been exercised |
+| MAVLink TCP connection to SITL | MAVLink to that aircraft's Matek: **today via Wi-Fi ⇄ ESP32 ⇄ DroneCAN tunnel** (UDP 14552 + 10·(N−1)); UART is an alternative | Agent accepts serial or UDP endpoints; the Wi-Fi/CAN bridge is verified for telemetry + read requests (PHYSICAL, 2026-12-24); the agent itself has not been run against it |
 | Direct peer UDP datagrams | Wi-Fi/radio network between aircraft agents | Roster-based IP/UDP interface and impairment tests exist; no radio or two-computer test verified |
 | Mission-intent UDP | Operator link that sends the same goal/lease to each agent | Protocol and same-host operator-loss behavior tested; physical link not tested |
 | Fixed agent ID, formation, and peer roster | Provisioned aircraft identity and addresses | Configuration is static and suitable only for a controlled test; no discovery or join protocol |
 | Simulated LAND request and GCS heartbeat | ArduPilot Guided command and real configured failsafe | SITL-tested only; real aircraft parameters and failsafe actions remain a separate safety review |
 
 ## First physical interface to investigate
+
+> **Update 2026-12-23/24 (PHYSICAL, props off, disarmed).** The first physical FC link is now **CAN, not UART**: an ESP32 + SN65HVD230 on the Matek CAN connector (no soldering) carries MAVLink through ArduPilot's DroneCAN serial tunnel and bridges it to Wi-Fi UDP. Agents and tools connect with `udpin:0.0.0.0:<14552 + 10·(N−1)>` (listen on `0.0.0.0`, not `127.0.0.1`) and must request telemetry streams. Telemetry and read-only requests are verified; GUIDED setpoints and the link-loss failsafe are not yet. In this setup the ESP32 is a MAVLink relay, and the agent runs on a computer. See `hardware/ESP32_CAN_LINK.md` and measured link data in `hardware/test_results/link_data_20261224/`.
 
 The simplest first data path is **MAVLink over UART between the Matek and one companion**, with the
 peer network handled separately. ArduPilot documents this companion-computer pattern: the companion
@@ -66,6 +68,8 @@ This code change only adds an interface option. It does not establish electrical
 make a cable, change ArduPilot parameters, or prove a physical connection.
 
 ## Where ESP32 and CAN fit
+
+> **Update 2026-12-24:** the CAN paragraphs below are the Oct 2026 analysis. Since then the MCP2551 (5 V, dead CRX output on our module) was replaced by a 3.3 V SN65HVD230 connected directly to ESP32 GPIO; `CAN_P1_DRIVER = 1` at 250 kbit/s; and MAVLink is carried over CAN by ArduPilot's DroneCAN serial tunnel (`CAN_D1_UC_SER_EN`), so the swarm's MAVLink software works over CAN unchanged. See `hardware/ESP32_CAN_LINK.md`.
 
 An ESP32 could be the companion on each aircraft: it would exchange peer state over a radio link and
 send that aircraft's MAVLink commands to its Matek. The present swarm agent is Python and uses

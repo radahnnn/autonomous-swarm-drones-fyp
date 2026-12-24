@@ -79,7 +79,7 @@ Labels: UNIT, INTEGRATION, SITL, QGC, GAZEBO, VM-NETWORK, PHYSICAL (see collabor
 | Formations + reconfiguration | Working in SITL/Gazebo | SITL (10 drones; synchronized transition protocol, pairs, tower-gap column, grid), GAZEBO (6 drones) | Repeated matched reliability evidence is thin; under `--realistic` some transitions are cancelled/retried; see the 2026-11-11 review. |
 | Gazebo 6-drone, independent runtime | Working in individual runs | GAZEBO: survey patrol and tower gap under `--realistic` passed on 2026-11-03 and each had one strict PASS on 2026-11-05 (local raw runs); RTF ~0.19 at the 1.25 ms step | No 10-drone / wind Gazebo evidence or statistically repeated final-code campaign; see `docs/reports/REALISTIC_SIMULATION_2026-11-03.md` and the local Nov 5 summary. |
 | Scaling 5→10 | Partial | 30-seed point-mass pass (2 mm worst margin); one 10-agent VM mission; 10/10 calm 10-drone SITL campaign runs strict PASS on 2026-11-05 | Thin numerical margin; realistic and repeated split-host fault runs remain open. |
-| Physical prototype | Bench-checked only | PHYSICAL (USB bench: FC, sensors, GPS fix; props off) | Never flown. ESP32/CAN link is a proposal; CAN enabled in params but no command path confirmed. |
+| Physical prototype | Bench-checked only | PHYSICAL (USB bench: FC, sensors, GPS fix; props off) | Never flown. **ESP32 ⇄ FC link over CAN working** (PHYSICAL, 2026-12-23/24, props off, disarmed): two-way DroneCAN, MAVLink via the DroneCAN serial tunnel, ESP32 Wi-Fi bridge (UDP 14552). Telemetry + read-only requests verified; GUIDED setpoints over it not tested (`hardware/ESP32_CAN_LINK.md`). |
 
 ## 5. Known defects and risks (current)
 
@@ -103,14 +103,18 @@ Verified over USB on 2026-10-06 (`hardware/README.md`, bench, propellers off, di
 
 On 2026-10-29 the real ESP32 board enumerated over USB as a CP2102 UART bridge (`/dev/ttyUSB0`) (**PHYSICAL, passive enumeration only**). No Linux CAN interface was exposed, the Matek was not attached by USB, and no serial port or CAN traffic was opened/read. The active test stopped because propellers were installed and the flight battery was connected. The Oct 23 export further records DroneCAN at 250 kbit/s and `CAN_D1_UC_SER_EN=0`; node 10 is the autopilot's DroneCAN node ID, not evidence of an ESP32 node or MAVLink command channel. Detailed evidence and the propellers-off plan: `hardware/reports/PHYSICAL_ESP32_CAN_BENCH_PLAN_2026-10-29.md`.
 
+**Update 2026-12-23/24 (PHYSICAL, propellers off, disarmed; supersedes the CAN statements above):** an ESP32 + 3.3 V SN65HVD230 transceiver on the Matek CAN connector (no soldering) talks DroneCAN at 250 kbit/s in both directions (autopilot node 10, ESP32 node 100). MAVLink runs through ArduPilot's DroneCAN serial tunnel (`CAN_D1_UC_SER_EN = 1`, `CAN_D1_UC_S1_NOD = 100`, `S1_IDX = 0`, `S1_PRO = 2`, `S1_BD = 115200`), and the ESP32 bridges it to Wi-Fi UDP (`udpin:0.0.0.0:14552` for drone 1). A laptop with no cable to the ESP32 received heartbeats and `PARAM_VALUE` replies over Wi-Fi. The MCP2551 module had a dead CRX output; the repo's 20261006 parameter file (`CAN_P1_DRIVER = 0`) and 20261023 file (`CAN_D1_UC_SER_EN = 0`) each break the link if loaded. Use `hardware/params/matek_h743_quad_20261224_can.param`. Measured ground⇄drone link: one-way latency 25 ms mean (median 18 ms), std 29 ms with a long tail, 0.56 % isolated loss, 10 Hz telemetry with gaps up to 0.44 s (> `neighbor_timeout` 0.30 s) (`hardware/test_results/link_data_20261224/`). Full details: `hardware/ESP32_CAN_LINK.md`, `hardware/LESSONS_LEARNED.md`.
+
+Real FC safety settings as read on 2026-12-24 (`hardware/params/matek_h743_quad_20261224_can.param`): `FS_GCS_ENABLE = 0` (GCS failsafe **off**), `FS_OPTIONS = 16`, `FS_THR_ENABLE = 1`, `FS_EKF_ACTION = 1`, `FENCE_ENABLE = 0`, battery failsafes off (`BATT_FS_LOW_ACT = 0`, `BATT_LOW_VOLT = 0`), `ARMING_CHECK = 112`, `FRAME_TYPE = 12` (Betaflight X, not the SITL `FRAME_TYPE 1`), DShot600 without bidirectional-DShot firmware, harmonic notch throttle-based (`INS_HNTCH_MODE = 1`). These must be set and reviewed before any flight.
+
 Not verified / open:
 - No physical flight has been attempted; RC link and accel calibration not done. One quad is assembled; the department has 10 drones, the team has 2.
-- ESP32 role (MAVLink relay vs onboard agent) and the link between the ESP32 and the flight controller (UART vs CAN) are undecided. An MCP2551 alone is only a CAN transceiver.
-- Current recommendation: prove a connectorized UART/MAVLink command path first if an approved no-solder harness is available; validate CAN separately as an experimental DroneCAN link. This is a design recommendation, not a verified physical path.
+- **Decided and demonstrated 2026-12-24:** the ESP32 is a MAVLink relay (Wi-Fi ⇄ DroneCAN tunnel); the agent stays on a computer that connects over UDP. Link to the FC = CAN (DroneCAN serial tunnel), not UART. An onboard ESP32 agent remains a possible later port.
+- ~~UART first~~ (Oct 29 recommendation) superseded: the CAN tunnel works without any UART harness. UART remains a fallback. **Not yet verified:** a GUIDED setpoint over the CAN link, and the loss-of-link failsafe (Gate 2.2).
 - Free ports per the port-mapping PDF: UART4/6/7/8, I2C1/2, one CAN (from notes, not re-checked on the board).
 - Department fleet count remains team-reported (10 total, team has 2); no per-aircraft inventory has been completed. Inventory and bench-check each aircraft before extrapolating results.
 - Hardware files are configuration records, not approval to fly. Do not modify them unless assigned.
-- A propellers-off bench test of the command path is planned (target: week of 2026-10-30), run in a separate Codex hardware chat.
+- Propellers-off bench test of the FC link: **done for telemetry and read-only requests on 2026-12-23/24** (`hardware/ESP32_CAN_LINK.md`); the command-path test (GUIDED setpoint, failsafe on link loss) is still open.
 - Details: `hardware/README.md`, `docs/HARDWARE_SOFTWARE_MAPPING.md`, `docs/PHYSICAL_NETWORK_VALIDATION_PLAN.md`; the 30 Sep / 3 Oct notes in `docs/history/agent-handoffs/` are *superseded* where they say firmware/GPS are unknown.
 
 ## 7. Working agreements
@@ -181,7 +185,7 @@ Requested by the user, not finished:
 - Leader-decided tower-gap / formation decisions (today the console decides).
 - Gazebo: trees as real obstacles (now scenery only); wind in Gazebo.
 - Campus world (Military College of Signals, Rawalpindi; EE and SE departments) — waiting for the user's photos.
-- Hardware (on hold): propellers-off bench test of the PC/ESP32 -> Matek link; RC + failsafes; first hover; then
+- Hardware: PC/ESP32 -> Matek link bench-tested for telemetry (2026-12-24); next the command path with props off; RC + failsafes; first hover; then
   two drones; then the 5 new ones. Gated by `docs/HARDWARE_READINESS_CHECKLIST.md`.
 
 Codex review findings accepted by the user for fixing (2026-11-04; details and dispositions in the collaboration-log reviews):
@@ -208,6 +212,7 @@ Waiting on the user:
 
 ## Changelog (newest first; one line per change to this file)
 
+- 2026-12-24 — Claude (hardware session) — Recorded the working ESP32 ⇄ Matek CAN link (DroneCAN serial tunnel + Wi-Fi bridge, PHYSICAL, props off), measured link data, real FC safety-parameter state, and superseded the Oct 29 UART-first / CAN-proposal statements.
 - 2026-12-09 (night) — Antigravity — Hardened `--model X`/flag parsing (`sitl/sitl_launcher.py`, `724` tests, `pyflakes` 0); revalidated 2D (`reval-20261209-2d-demo` `PASS` `3.804 m`) & 3D headless Gazebo (`reval-20261209-3d-gazebo` `PASS` `4.157 m`); 5-seed exploratory `--realistic` campaign `4/5` strict `PASS` (`0` EKF warnings, `1` un-armed launch timeout `gap-s4102`); committed & pushed WIP branch.
 - 2026-12-09 (pm) — Antigravity — Fixed `--model quad` (`+`) vs `FRAME_TYPE 1` (`X`) in `sitl/sitl_launcher.py` -> `--model X` (matched `--realistic` SITL seeds `3202`/`3101`/`3004` all strict `PASS`, 0 EKF warnings, 10/10 compasses healthy).
 - 2026-12-09 — Antigravity — Hardened 2D/3D demos (`9bdbc01`: `fleet_ctl` strict GRADE gating + SIGTERM cleanup, `run_metrics`/`replay`/`operator_dashboard` active-metric & 3D fidelity, early CLI validation, `run_demo.py` sys.path, Gazebo Qt env unset); updated demo guides & `docs/DEMO_REHEARSAL_CHECKLIST.md`; verified 721 tests + 2D 10-drone SITL (`3.8 m` true min) + 3D 6-drone headless Gazebo (`4.169 m` true min) strict `PASS`.

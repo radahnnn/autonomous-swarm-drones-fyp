@@ -1,6 +1,7 @@
 # SWARM DRONES FYP — COMPREHENSIVE TECHNICAL BRIEFING & ARCHITECTURE REVIEW
 **Project:** Autonomous Swarm Drones Coordinated Movement Framework (Final Year Project BEE-60)  
 **Target Hardware:** 5-inch FPV Quadcopters, Matek H743-SLIM V3 (STM32H743), 6S LiPo, ESP32 Wi-Fi Bridge, Plain GPS (u-blox M10Q)  
+> **Hardware corrections (2026-12-24, from the real FC and bench tests):** the ESP32 bridge connects over **CAN (DroneCAN serial tunnel)**, not UART7; ESP32 Wi-Fi is **2.4 GHz only**; the failsafe/ESC values below are design targets, **not** what is set on the real FC. Real values: `FS_GCS_ENABLE = 0`, `FS_OPTIONS = 16`, `FS_GCS_TIMEOUT = 5`, no bidirectional-DShot firmware, `INS_HNTCH_MODE = 1`, `SERIAL1_BAUD = 57`, `SERIAL3_BAUD = 115`. See `hardware/ESP32_CAN_LINK.md` and `hardware/params/matek_h743_quad_20261224_can.param`.  
 **Flight Controller Software:** ArduPilot Copter (V4.6 / V4.8-dev) in GUIDED mode  
 **Review Target:** Cross-Architecture Audit & Expert Recommendations (for OpenAI Codex / Claude Code)  
 **Date:** October 1, 2026  
@@ -82,12 +83,12 @@ To prevent dangerous control chattering on lossy links, the hybrid controller us
 |         +---> CommonCoordinateFrame (Global WGS84 Tangent Datum: error < 0.1mm)         |
 +---------+-------------------------------------------------------------------------------+
           |
-          | MAVLink2 over TCP (SITL) / UDP (5 GHz Wi-Fi to ESP32)
+          | MAVLink2 over TCP (SITL) / UDP (2.4 GHz Wi-Fi to ESP32)
           v
 +-----------------------------------------------------------------------------------------+
 |                              DRONE ONBOARD AUTOPILOT                                    |
 |                                                                                         |
-|  ESP32 WiFi Bridge (UART7 / TELEM1, 921600 baud)                                        |
+|  ESP32 WiFi Bridge (CAN connector, DroneCAN tunnel 115200; was planned: UART7)          |
 |         |                                                                               |
 |         v                                                                               |
 |  Matek H743-SLIM V3 (ArduCopter V4.6 GUIDED Mode)                                       |
@@ -142,12 +143,12 @@ Evaluated across seeds `[42, 59, 76, 93, 110, 127]` under dynamic moving targets
 1. **Flight Controller**: Matek H743-SLIM V3 (STM32H743VIT6 @ 480 MHz, dual IMU ICM42688P + ICM42605, DPS310 baro).
 2. **Serial Mapping**:
    - `SERIAL0`: USB-C (GCS).
-   - `SERIAL1`: **UART7 (`TX7`/`RX7`)** $\to$ ESP32 Wi-Fi Telemetry Bridge (`SERIAL1_PROTOCOL = 2`, `SERIAL1_BAUD = 921`).
+   - `SERIAL1`: **UART7 (`TX7`/`RX7`)** $\to$ ESP32 Wi-Fi Telemetry Bridge (`SERIAL1_PROTOCOL = 2`, `SERIAL1_BAUD = 921`). *(Not used: the ESP32 is on CAN. Real `SERIAL1_BAUD = 57`.)*
    - `SERIAL3`: USART2 (`TX2`/`RX2`) $\to$ Primary GPS + I2C Compass (`SERIAL3_PROTOCOL = 5`, `SERIAL3_BAUD = 38`).
    - `SERIAL7`: USART6 (`RX6`) $\to$ Radio Receiver (ELRS / CRSF).
-3. **ESC Protocol**: DShot600 with Bi-directional DShot (`MatekH743-bdshot` firmware, `SERVO_BLH_BDMASK = 15`, `INS_HNTCH_MODE = 3`).
-4. **Safety Failsafes**: `FS_GCS_ENABLE = 7` (**BRAKE or LAND**), `FS_GCS_TIMEOUT = 5.0` s, `FS_OPTIONS = 4` (Continue Guided on RC failsafe).
-5. **Network Topology**: Ground Laptop connected via UDP socket to a dedicated **5 GHz Wi-Fi Travel Router** (e.g. GL.iNet GL-MT3000). ESP32 modules on each drone connect as Stations with static IPs (`192.168.1.101-105:14550`). 5 GHz eliminates interference with 2.4 GHz ELRS and 5.8 GHz FPV video.
+3. **ESC Protocol**: DShot600 with Bi-directional DShot (`MatekH743-bdshot` firmware, `SERVO_BLH_BDMASK = 15`, `INS_HNTCH_MODE = 3`). *(Design target; real FC: no `bdshot` firmware, `INS_HNTCH_MODE = 1`.)*
+4. **Safety Failsafes**: `FS_GCS_ENABLE = 7` (**BRAKE or LAND**), `FS_GCS_TIMEOUT = 5.0` s, `FS_OPTIONS = 4` (Continue Guided on RC failsafe). *(Design target; real FC 2026-12-24: `FS_GCS_ENABLE = 0`, `FS_OPTIONS = 16`.)*
+5. **Network Topology**: Ground Laptop connected via UDP socket to a dedicated **5 GHz Wi-Fi Travel Router** (e.g. GL.iNet GL-MT3000). ESP32 modules on each drone connect as Stations with static IPs (`192.168.1.101-105:14550`). 5 GHz eliminates interference with 2.4 GHz ELRS and 5.8 GHz FPV video. *(Correction: the ESP32 cannot join 5 GHz; use 2.4 GHz with DHCP. The bridge firmware broadcasts until the GCS answers, so static IPs are optional.)*
 
 ---
 

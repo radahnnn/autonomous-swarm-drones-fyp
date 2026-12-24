@@ -227,6 +227,7 @@ ArduPilot GUIDED Mode Position Controller (PSC_POSXY_P, PSC_VELXY_P, EKF3 Naviga
    - In `swarm_core`, acceleration commands are saturated at $2.5\text{ m/s}^2$. In SITL, ArduPilot clamps acceleration via `PSC_ACC_XY = 250 cm/s²`. If the high-level controller demands aggressive maneuvers beyond autopilot limits, integral windup and tracking divergence occur.
 6. **Real Hardware Radio Interference**:
    - As documented in Task E, deploying an ESP32 Wi-Fi bridge on 2.4 GHz co-located with 2.4 GHz ExpressLRS (ELRS) control links creates severe packet desensitization. The physical deployment must mandate 5 GHz Wi-Fi or high-speed telemetry radios.
+   - *Correction 2026-12-24:* the classic ESP32 has no 5 GHz radio, so "mandate 5 GHz Wi-Fi" cannot apply to the ESP32 bridge. Mitigate with channel planning, 900 MHz RC, or a separate telemetry radio.
 
 ---
 
@@ -262,6 +263,6 @@ ArduPilot GUIDED Mode Position Controller (PSC_POSXY_P, PSC_VELXY_P, EKF3 Naviga
 2. **Complex Digital Twin Aerodynamic Modeling**:
    High-order blade-element rotor dynamics or CFD-based ground-effect modeling are outside FYP scope; the validated first-order lag with rotor drag is fully adequate.
 3. **Custom Flight Controller Firmware Modification**:
-   Modifying ArduPilot C++ internals or implementing custom DroneCAN setpoint publishers is unnecessary; standard GUIDED mode MAVLink over UART satisfies all project objectives.
+   Modifying ArduPilot C++ internals or implementing custom DroneCAN setpoint publishers is unnecessary; standard GUIDED mode MAVLink over UART satisfies all project objectives. *(2026-12-24: no custom publishers were needed. Standard MAVLink now reaches the FC through ArduPilot's built-in DroneCAN serial tunnel instead of a UART; see `hardware/ESP32_CAN_LINK.md`.)*
 4. **Full Hardware Flight on 10 Drones**:
    Current hardware availability is limited to 2 drones. Attempting large-scale physical hardware flight before robust bench validation of 2 drones is out of scope.

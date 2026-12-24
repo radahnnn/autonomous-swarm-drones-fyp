@@ -3,6 +3,8 @@
 **Date:** October 1, 2026  
 **Status:** Complete (Report Only, Verified against ArduPilot 4.6 codebase & official documentation)  
 
+> **Corrections from bench testing (2026-12-24).** (1) The ESP32 was connected over **CAN**, not UART7: no spare UART was available on a plug-in connector, and soldering on the FC is not allowed. (2) MAVLink over CAN does exist, but through ArduPilot's **DroneCAN serial tunnel** (`CAN_D1_UC_SER_EN`, `uavcan.tunnel.Targetted`), not `AP_MAVLinkCAN` (which carries CAN frames inside MAVLink, the other direction). It works and carries normal MAVLink2. (3) The classic **ESP32 has no 5 GHz radio**, so a 5 GHz router cannot reach it; ESP32 Wi-Fi is 2.4 GHz only. The 2.4 GHz ELRS interference concern stays valid. See `hardware/ESP32_CAN_LINK.md`.
+
 ---
 
 ## 1. ArduPilot Copter on Matek H743-SLIM V3
@@ -221,7 +223,7 @@ Controls failsafe action when telemetry connection is lost:
 
 ```
 A) Wi-Fi Star Topology (Access Point Router):
-   Laptop (Coordinator) <--- UDP Socket ---> Dedicated Wi-Fi AP (5 GHz)
+   Laptop (Coordinator) <--- UDP Socket ---> Dedicated Wi-Fi AP (2.4 GHz: ESP32 has no 5 GHz radio)
                                                 |---> Drone 1 ESP32 (STA: 192.168.1.101:14550)
                                                 |---> Drone 2 ESP32 (STA: 192.168.1.102:14550)
                                                 |---> Drone 3 ESP32 (STA: 192.168.1.103:14550)
@@ -239,11 +241,12 @@ B) ESP-NOW Peer-to-Peer:
 | **Laptop Interface** | Standard OS network sockets (`socket.sendto`) | Requires dedicated ESP32 USB transceiver on laptop |
 | **Throughput** | High ($> 10\text{ Mbps}$) | Low/Medium ($< 1\text{ Mbps}$) |
 | **Inter-Drone P2P** | Relayed via AP router | Direct drone-to-drone broadcast |
-| **Band Support** | 2.4 GHz & **5 GHz** (5 GHz avoids FPV video) | 2.4 GHz only (can interfere with 2.4 GHz ELRS) |
+| **Band Support** | Router may offer 5 GHz, but the **ESP32 is 2.4 GHz only** (corrected 2026-12-24) | 2.4 GHz only (can interfere with 2.4 GHz ELRS) |
 
 > [!IMPORTANT]
 > **Swarm Architecture Recommendation**:
 > - **Primary Coordinator Link**: Dedicated 5 GHz Wi-Fi travel router (e.g. GL.iNet GL-MT3000) with ESP32s in Station mode. 5 GHz completely avoids interference with 2.4 GHz ELRS RC radio control and 5.8 GHz analog/digital FPV video!
+>   - *Correction 2026-12-24:* not possible with the classic ESP32 (2.4 GHz only). Options: a 2.4 GHz channel plan away from the RC link, 900 MHz ELRS for RC, or a 5 GHz-capable companion.
 > - **Decentralized Fallback**: If the supervisor specifically requires peer-to-peer inter-drone communication without an AP, use ESP-NOW with compact custom telemetry packets ($< 100\text{ bytes}$).
 
 ---

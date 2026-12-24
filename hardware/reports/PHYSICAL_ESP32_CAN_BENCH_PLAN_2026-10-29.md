@@ -1,5 +1,14 @@
 # Physical ESP32/CAN bench readiness and validation plan — 2026-10-29
 
+> **Superseded on 2026-12-23/24 (PHYSICAL, props off, disarmed).** The CAN path was tested with real
+> traffic: two-way DroneCAN at 250 kbit/s, MAVLink through ArduPilot's DroneCAN serial tunnel
+> (`CAN_D1_UC_SER_EN = 1`, node 100, port 0), and an ESP32 Wi-Fi bridge (UDP 14552). The MCP2551
+> module had a dead CRX output and was replaced by a 3.3 V SN65HVD230 (no divider, no solder). The UART
+> path recommended below was not needed. Telemetry and read-only requests are verified, but GUIDED
+> setpoints over this link are **not** tested yet. See [`../ESP32_CAN_LINK.md`](../ESP32_CAN_LINK.md)
+> and [`../LESSONS_LEARNED.md`](../LESSONS_LEARNED.md). The text below is kept unchanged as the
+> 2026-10-29 record.
+
 ## Scope and evidence language
 
 This report separates observations made with real hardware from configuration records and proposed

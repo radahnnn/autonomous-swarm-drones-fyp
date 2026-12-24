@@ -44,11 +44,12 @@
   * Built `CommonCoordinateFrame` converting individual drone GPS origins to a unified metric tangent plane with **$< 0.1\text{ mm}$ round-trip error** up to $100\text{ m}$.
 
 ### Pillar 4: Physical Hardware & Systems Blueprint
+*(Updated 2026-12-24 to match the real, bench-tested flight controller.)*
 * Completed full research and parameter mapping for our target hardware:
   * **Flight Controller**: Matek H743-SLIM V3 running ArduPilot Copter 4.6 in GUIDED mode.
-  * **Serial & Radio Link**: ESP32 Wi-Fi bridge connected to UART7 (`SERIAL1`) @ 921,600 baud using MAVLink2.
-  * **Motor Protocol**: Bi-directional DShot600 with RPM notch filtering for 5-inch quadcopters.
-  * **Failsafes**: Configured `FS_GCS_ENABLE = 2` (RTL) and `FS_OPTIONS = 32`, with ArduPilot holding position if MAVLink `#84` setpoints cease for $> 3\text{ s}$.
+  * **Serial & Radio Link**: ESP32 + SN65HVD230 on the Matek **CAN** connector (no soldering). MAVLink2 runs through ArduPilot's DroneCAN serial tunnel at 250 kbit/s, and the ESP32 bridges it to Wi-Fi UDP (port 14552). **Bench-verified 2026-12-23/24** (props off, disarmed): heartbeats and parameter reads over Wi-Fi + CAN.
+  * **Motor Protocol**: DShot600 (`MOT_PWM_TYPE = 6`). Harmonic notch currently throttle-based (`INS_HNTCH_MODE = 1`). Bidirectional DShot / RPM notch would need the `bdshot` firmware (not installed).
+  * **Failsafes**: *Planned, not yet set.* On the real FC today `FS_GCS_ENABLE = 0` (off), `FS_OPTIONS = 16`, fence and battery failsafes off. `GUID_TIMEOUT = 3` s (in GUIDED with velocity/attitude targets, the FC stops if no new target arrives within 3 s). The GCS failsafe must be set before any flight.
 
 ---
 
@@ -72,8 +73,8 @@ If she asks for specific data, cite these numbers confidently:
 ### Q2: *"How do you handle plain GPS inaccuracies (1–2.5 m) without RTK?"*
 * **Answer**: *"We explicitly evaluated GPS noise with common-mode atmospheric drift (shared across drones within 50 m) plus independent receiver multipath. Because co-located receivers share the ionospheric error, their relative baseline error is lower ($1.0 - 1.5\text{ m}$) than absolute error ($2.5\text{ m}$). We set our formation inter-drone clearance to $2.5\text{ m}$ with an APF safety repulsion boundary at $1.5\text{ m}$, ensuring drones maintain physical separation even under $1.5\text{ m}$ GPS noise. We also documented the hardware upgrade path to dual u-blox F9P RTK if department funding allows."*
 
-### Q3: *"Why use UART serial instead of DroneCAN for the ESP32 connection?"*
-* **Answer**: *"We investigated ArduPilot's DroneCAN implementation in depth. While DroneCAN is excellent for sensors and actuators (GPS, compass, ESCs), ArduPilot does not currently expose subscriber nodes for GUIDED mode trajectory setpoints (`SET_POSITION_TARGET_LOCAL_NED`) over CAN. Connecting the ESP32 via UART7 (`SERIAL1`) running MAVLink2 at 921,600 baud is the native, battle-tested standard for offboard companion computers."*
+### Q3: *"Why connect the ESP32 over CAN instead of a UART?"*
+* **Answer**: *"No spare UART on our flight controller was available on a plug-in connector, and our department does not allow soldering on the FC. ArduPilot (4.6.2 on our FC) can tunnel a MAVLink serial port over DroneCAN, so we connected the ESP32 to the existing CAN connector through an SN65HVD230 transceiver. ArduPilot has no native DroneCAN messages for GUIDED setpoints, but the tunnel carries normal MAVLink2, so our existing MAVLink software works unchanged. We bench-verified two-way CAN and MAVLink over Wi-Fi + CAN with the props off; measured one-way latency is 25 ms average. GUIDED setpoints over this link are the next bench test."*
 
 ### Q4: *"What prevents the drones from colliding when you morph formations?"*
 * **Answer**: *"We use Hungarian optimal assignment (`linear_sum_assignment`) on the Euclidean distance matrix between current drone positions and new formation slots. This guarantees minimum total displacement and eliminates crossing trajectories. In addition, the Artificial Potential Field repulsion runs locally on each drone at all times, providing a safety net if dynamic lag causes temporary proximity."*
@@ -86,5 +87,5 @@ If she asks for specific data, cite these numbers confidently:
    * Automate parallel launch for 5 ArduCopter instances (SysID 1–5, Ports 5760–5800).
    * Demonstrate dynamic formation transitions (V-shape $\to$ Line $\to$ Circle $\to$ Grid) in SITL under emulated packet loss.
 2. **Hardware Bench Testing (2 Drones)**:
-   * Connect an ESP32 running the UDP-to-UART bridge to the Matek H743 flight controller on the bench.
+   * ~~Connect an ESP32 running the UDP-to-UART bridge~~ Done differently on 2026-12-23/24: the ESP32 Wi-Fi bridge is connected over CAN (DroneCAN tunnel) and verified for telemetry. Next: GUIDED setpoint test with props off.
    * Verify telemetry stream rate (10 Hz) and MAVLink setpoint reception with QGroundControl monitoring.

@@ -77,12 +77,12 @@ hardware/
 ├── README.md                          # This hardware documentation
 ├── LESSONS_LEARNED.md                 # Do / don't checklists and debug order (read first)
 ├── ESP32_CAN_LINK.md                  # ESP32 <-> FC CAN/DroneCAN link + Wi-Fi bridge (full guide)
-├── Matek_H743_Parameter_Configuration_Summary.docx # Parameter summary (generated Oct 14)
+├── Matek_H743_Parameter_Configuration_Summary.docx # Parameter summary (generated Oct 14; its CAN section is outdated: CAN_P1_DRIVER 0)
 ├── esp32/
 │   ├── CAN_Link_Test/                 # Wiring + two-way CAN link test sketch (run first)
 │   └── ESP32_DroneCAN_Node/           # DroneCAN node + MAVLink bridge (DIAG / USB / Wi-Fi)
 ├── reports/
-│   └── PHYSICAL_ESP32_CAN_BENCH_PLAN_2026-10-29.md # Evidence, interface decision and safe bench plan
+│   └── PHYSICAL_ESP32_CAN_BENCH_PLAN_2026-10-29.md # Oct 29 plan (superseded by ESP32_CAN_LINK.md)
 ├── params/
 │   ├── matek_h743_quad_20261006.param # Old backup (Oct 6): CAN OFF, do not load
 │   ├── matek_h743_quad_20261023.param # Oct 23 export: CAN on, MAVLink tunnel OFF, do not load
